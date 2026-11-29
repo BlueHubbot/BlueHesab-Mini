@@ -1,7 +1,7 @@
 // TEMP until the central money formatter (M1, Builder-Domain): the one
 // amount of the Style Guide token section (T-010; DS-01, NM-01…NM-03,
 // MN-01…MN-03). Used only on this development page (SG-02); product code
-// never imports it. Integer arithmetic on `BigInt`, no `double` (MN-01).
+// never imports it. Integer arithmetic on `BigInt` only, no floating point (MN-01).
 
 /// Persian digit zero (U+06F0); the ten digits follow it (NM-01).
 const int _persianZero = 0x06F0;
