@@ -63,9 +63,10 @@ void main() {
       expect(_ticked(cells[3]), expected[id], reason: id);
     }
 
-    // Colour names per theme: 14 neutrals + 8 fills × 4 (AXT-02, AXT-03).
-    expect(colorNames(), hasLength(46));
-    expect(colorNames().toSet(), hasLength(46));
+    // Colour names per theme: 17 neutral and text roles + 8 fills × 4
+    // (AXT-02, AXT-03; tokens 2.0).
+    expect(colorNames(), hasLength(49));
+    expect(colorNames().toSet(), hasLength(49));
   });
 
   test('component catalogue equals table 7-0', () {

@@ -7,6 +7,7 @@
 
 import 'dart:convert';
 
+import 'contrast.dart' show relativeLuminance;
 import 'token_registry.dart';
 
 /// Repository path of the generated file.
@@ -126,13 +127,20 @@ String generateDart(Map<String, Object?> tokens) {
     ..writeln('}')
     ..writeln()
     // TokenElevation
-    ..writeln('/// An elevation level: its light and dark shadow (AXT-06).')
+    ..writeln('/// An elevation level: its shadow in each theme (AXT-06).')
     ..writeln('final class TokenElevation {')
     ..writeln('  /// Creates an elevation level.')
-    ..writeln('  const TokenElevation({required this.light, required this.dark});')
-    ..writeln()
-    ..writeln('  final TokenShadow light;')
-    ..writeln('  final TokenShadow dark;')
+    ..writeln('  const TokenElevation({');
+  for (final String theme in themeNames) {
+    b.writeln('    required this.$theme,');
+  }
+  b
+    ..writeln('  });')
+    ..writeln();
+  for (final String theme in themeNames) {
+    b.writeln('  final TokenShadow $theme;');
+  }
+  b
     ..writeln('}')
     ..writeln()
     // TokenTextRole
@@ -177,7 +185,22 @@ String generateDart(Map<String, Object?> tokens) {
     ..writeln("  static const String tokensVersion = '${meta['tokens-version']}';")
     ..writeln("  static const String checksum = '${meta['checksum']}';");
 
-  for (final String theme in <String>['light', 'dark']) {
+  final List<String> dark = <String>[
+    for (final String theme in themeNames)
+      if (relativeLuminance(_obj(color[theme])['surface']! as String) <
+          darkSurfaceLuminance)
+        theme,
+  ];
+  String quoted(List<String> l) => l.map((String t) => "'$t'").join(', ');
+  b
+    ..writeln()
+    ..writeln('  /// Theme ids in file order (ADR-UI-011).')
+    ..writeln('  static const List<String> themeIds = '
+        '<String>[${quoted(themeNames)}];')
+    ..writeln('  /// Themes whose surface is dark (scrim and shadow mode).')
+    ..writeln('  static const List<String> darkThemeIds = '
+        '<String>[${quoted(dark)}];');
+  for (final String theme in themeNames) {
     final Map<String, Object?> c = _obj(color[theme]);
     b
       ..writeln()
@@ -187,6 +210,15 @@ String generateDart(Map<String, Object?> tokens) {
     }
     b.writeln('  );');
   }
+  b
+    ..writeln()
+    ..writeln('  /// Colours by theme id.')
+    ..writeln('  static const Map<String, TokenColors> colorsByTheme = '
+        '<String, TokenColors>{');
+  for (final String theme in themeNames) {
+    b.writeln("    '$theme': ${camel('colors-$theme')},");
+  }
+  b.writeln('  };');
 
   b.writeln();
   for (final MapEntry<String, Object?> e in scrim.entries) {
@@ -206,7 +238,7 @@ String generateDart(Map<String, Object?> tokens) {
     }
     final Map<String, Object?> level = _obj(e.value);
     b.writeln('  static const TokenElevation ${camel(e.key)} = TokenElevation(');
-    for (final String theme in <String>['light', 'dark']) {
+    for (final String theme in themeNames) {
       final Map<String, Object?> s = _obj(level[theme]);
       b
         ..writeln('    $theme: TokenShadow(')

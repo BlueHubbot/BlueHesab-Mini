@@ -7,10 +7,10 @@
 // them. Pure function over the two stage results: no clock, no absolute
 // path, so two runs over the same tree give the same bytes (VR-07, determinism).
 
-import 'contrast.dart' show hundredths;
 import 'manifest.dart' show Profile;
 import 'rules_stage.dart';
-import 'token_registry.dart' show expectedPairCount, separateGroupId;
+import 'token_registry.dart'
+    show expectedPairCount, separateGroupId, themeNames;
 import 'tokens_stage.dart';
 
 /// Default location of the report, relative to the repository root. `build/`
@@ -40,15 +40,13 @@ const List<TokenStageRule> tokenStageRules = <TokenStageRule>[
   TokenStageRule('AX-02', 'file format (UTF-8, LF, key order)'),
   TokenStageRule('VT-01', 'names AXT-01…AXT-13, hex colours, checksum'),
   TokenStageRule('MC-02', 'generated token file equals a fresh generation'),
-  TokenStageRule('TK-08', 'dark background is not #000000'),
+  TokenStageRule('TK-08', 'dark theme background is not #000000'),
   TokenStageRule('VT-02', 'contrast thresholds per group'),
   TokenStageRule('VT-03', 'pair count and table 2-8 minima'),
   TokenStageRule('VT-06', 'only the registered groups and colours'),
   TokenStageRule('ADR-UI-009', 'manifest and profile'),
   TokenStageRule('ND-02', 'core destinations in the manifest'),
 ];
-
-String _fmt(double v) => (hundredths(v) / 100).toStringAsFixed(2);
 
 /// The rule a finding counts against in the Rules table: a contrast group
 /// failure (`VTG-nn`) is a VT-02 failure.
@@ -124,21 +122,21 @@ String buildReport({
   if (tokens.groups.isEmpty) {
     line('Not computed: the token file could not be read (see Findings).');
   } else {
-    line('| Group | Threshold | Pairs per theme | Min light | Min dark |');
-    line('|---|---|---|---|---|');
+    line('| Group | Threshold | Pairs (${themeNames.join('/')}) | '
+        '${themeNames.map((String t) => 'Min $t').join(' | ')} |');
+    line('|---|---|---|${themeNames.map((String t) => '---').join('|')}|');
     int total = 0;
     for (final GroupSummary g in tokens.groups) {
-      final String light = g.minLight == null ? 'n/a' : _fmt(g.minLight!);
-      final String dark = g.minDark == null ? 'n/a' : _fmt(g.minDark!);
       final String id =
           g.id == separateGroupId ? '${g.id} (reported apart)' : g.id;
-      line('| $id | ${g.threshold} | ${g.pairsPerTheme} | $light | $dark |');
+      line('| $id | ${g.threshold} | ${g.pairsLabel} | '
+          '${themeNames.map(g.minLabel).join(' | ')} |');
       if (g.id != separateGroupId) {
-        total += g.pairsPerTheme * 2;
+        total += g.pairs.values.fold<int>(0, (int a, int b) => a + b);
       }
     }
     line();
-    line('VTG-01…VTG-09: $total pair checks over both themes (expected '
+    line('VTG-01…VTG-09: $total pair checks over all themes (expected '
         '$expectedPairCount).');
   }
   line();

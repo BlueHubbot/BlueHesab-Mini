@@ -1,5 +1,5 @@
 // GENERATED FILE: do not edit by hand (TK-01, MC-02).
-// Source: design/tokens/design_tokens.json, tokens-version 1.1.
+// Source: design/tokens/design_tokens.json, tokens-version 2.0.
 // Regenerate: dart run tool/ui_check/ui_check.dart gen
 
 import 'dart:ui' show Color, FontWeight;
@@ -18,6 +18,9 @@ final class TokenColors {
     required this.textPrimary,
     required this.textSecondary,
     required this.textDisabled,
+    required this.primaryText,
+    required this.onBackgroundText,
+    required this.onBackgroundTextSecondary,
     required this.onFill,
     required this.ringTrack,
     required this.focusRing,
@@ -74,6 +77,12 @@ final class TokenColors {
   final Color textSecondary;
   /// Token `text-disabled`.
   final Color textDisabled;
+  /// Token `primary-text`.
+  final Color primaryText;
+  /// Token `on-background-text`.
+  final Color onBackgroundText;
+  /// Token `on-background-text-secondary`.
+  final Color onBackgroundTextSecondary;
   /// Token `on-fill`.
   final Color onFill;
   /// Token `ring-track`.
@@ -182,13 +191,20 @@ final class TokenShadow {
   final double opacity;
 }
 
-/// An elevation level: its light and dark shadow (AXT-06).
+/// An elevation level: its shadow in each theme (AXT-06).
 final class TokenElevation {
   /// Creates an elevation level.
-  const TokenElevation({required this.light, required this.dark});
+  const TokenElevation({
+    required this.ivory,
+    required this.plum,
+    required this.clay,
+    required this.glow,
+  });
 
-  final TokenShadow light;
-  final TokenShadow dark;
+  final TokenShadow ivory;
+  final TokenShadow plum;
+  final TokenShadow clay;
+  final TokenShadow glow;
 }
 
 /// A text role of table 3-1 (AXT-07).
@@ -227,106 +243,229 @@ final class TokenLayout {
 
 /// The design tokens (TK-01). Widgets read values only from here.
 abstract final class DesignTokens {
-  static const String tokensVersion = '1.1';
-  static const String checksum = 'e6064535e236c5fcb322e0f454173e30d5c2dcdbac603a0a97d18dfebca33e3e';
+  static const String tokensVersion = '2.0';
+  static const String checksum = 'a32170710def5fb1a4c676167b1d022520f1167b3eb6c5982efe0aef243c1556';
 
-  static const TokenColors colorsLight = TokenColors(
-    background: Color(0xFFF8FAFC),
-    surface: Color(0xFFFFFFFF),
-    surfaceRaised: Color(0xFFFFFFFF),
-    border: Color(0xFFE2E8F0),
-    borderStrong: Color(0xFF7C8BA1),
-    textPrimary: Color(0xFF0F172A),
-    textSecondary: Color(0xFF64748B),
-    textDisabled: Color(0xFF94A3B8),
-    onFill: Color(0xFFFFFFFF),
-    ringTrack: Color(0xFFE2E8F0),
-    focusRing: Color(0xFF2563EB),
-    inverseSurface: Color(0xFF0F172A),
-    inverseText: Color(0xFFF8FAFC),
-    scrim: Color(0xFF0F172A),
-    primary: Color(0xFF2563EB),
-    primaryHover: Color(0xFF225BD8),
-    primaryPressed: Color(0xFF2055CA),
-    accentHealth: Color(0xFF007974),
-    accentHealthHover: Color(0xFF006F6B),
-    accentHealthPressed: Color(0xFF006864),
+  /// Theme ids in file order (ADR-UI-011).
+  static const List<String> themeIds = <String>['ivory', 'plum', 'clay', 'glow'];
+  /// Themes whose surface is dark (scrim and shadow mode).
+  static const List<String> darkThemeIds = <String>['plum', 'glow'];
+
+  static const TokenColors colorsIvory = TokenColors(
+    background: Color(0xFFF3EBD6),
+    surface: Color(0xFFFBF6EA),
+    surfaceRaised: Color(0xFFECE2CA),
+    border: Color(0xFFDCD1B6),
+    borderStrong: Color(0xFF888170),
+    textPrimary: Color(0xFF0E0B05),
+    textSecondary: Color(0xFF5A5547),
+    textDisabled: Color(0xFF9A9588),
+    primaryText: Color(0xFF0E0B05),
+    onBackgroundText: Color(0xFF0E0B05),
+    onBackgroundTextSecondary: Color(0xFF5A5547),
+    onFill: Color(0xFFFBF6EA),
+    ringTrack: Color(0xFFDCD1B6),
+    focusRing: Color(0xFF0E0B05),
+    inverseSurface: Color(0xFF0E0B05),
+    inverseText: Color(0xFFFBF6EA),
+    scrim: Color(0xFF0E0B05),
+    primary: Color(0xFF0E0B05),
+    primaryHover: Color(0xFF211E17),
+    primaryPressed: Color(0xFF2A2720),
+    accentHealth: Color(0xFF00716D),
+    accentHealthHover: Color(0xFF016965),
+    accentHealthPressed: Color(0xFF026561),
     accentTasks: Color(0xFF6E53B6),
-    accentTasksHover: Color(0xFF654CA7),
-    accentTasksPressed: Color(0xFF5F479D),
+    accentTasksHover: Color(0xFF664DA8),
+    accentTasksPressed: Color(0xFF624AA1),
     accentCar: Color(0xFF9B418B),
-    accentCarHover: Color(0xFF8F3C80),
-    accentCarPressed: Color(0xFF853878),
-    success: Color(0xFF15803D),
-    successHover: Color(0xFF137638),
-    successPressed: Color(0xFF126E34),
-    warning: Color(0xFFB45309),
-    warningHover: Color(0xFFA64C08),
-    warningPressed: Color(0xFF9B4708),
+    accentCarHover: Color(0xFF903D80),
+    accentCarPressed: Color(0xFF8A3B7B),
+    success: Color(0xFF137437),
+    successHover: Color(0xFF136C33),
+    successPressed: Color(0xFF126731),
+    warning: Color(0xFFA44C08),
+    warningHover: Color(0xFF984708),
+    warningPressed: Color(0xFF924408),
     danger: Color(0xFFB91C1C),
-    dangerHover: Color(0xFFAA1A1A),
-    dangerPressed: Color(0xFF9F1818),
+    dangerHover: Color(0xFFAB1B1A),
+    dangerPressed: Color(0xFFA41A19),
     info: Color(0xFF0369A1),
-    infoHover: Color(0xFF036194),
-    infoPressed: Color(0xFF035A8A),
-    primarySubtle: Color(0xFFEEF3FD),
-    accentHealthSubtle: Color(0xFFEBF4F4),
-    accentTasksSubtle: Color(0xFFF3F1F9),
-    accentCarSubtle: Color(0xFFF7F0F6),
-    successSubtle: Color(0xFFF1F7F3),
-    warningSubtle: Color(0xFFFAF5F0),
-    dangerSubtle: Color(0xFFFBF1F1),
-    infoSubtle: Color(0xFFF0F6F9),
+    infoHover: Color(0xFF046195),
+    infoPressed: Color(0xFF045E8E),
+    primarySubtle: Color(0xFFE8E3D8),
+    accentHealthSubtle: Color(0xFFE7EBE0),
+    accentTasksSubtle: Color(0xFFF0E9E6),
+    accentCarSubtle: Color(0xFFF3E8E2),
+    successSubtle: Color(0xFFE8ECDC),
+    warningSubtle: Color(0xFFF4E8D8),
+    dangerSubtle: Color(0xFFF6E5DA),
+    infoSubtle: Color(0xFFE7EBE4),
   );
 
-  static const TokenColors colorsDark = TokenColors(
-    background: Color(0xFF0B1220),
-    surface: Color(0xFF111A2C),
-    surfaceRaised: Color(0xFF17233A),
-    border: Color(0xFF26324A),
-    borderStrong: Color(0xFF64748B),
-    textPrimary: Color(0xFFE8EDF5),
-    textSecondary: Color(0xFF9AA8BD),
-    textDisabled: Color(0xFF5B6B87),
-    onFill: Color(0xFF0B1220),
-    ringTrack: Color(0xFF26324A),
-    focusRing: Color(0xFF60A5FA),
-    inverseSurface: Color(0xFFE8EDF5),
-    inverseText: Color(0xFF0B1220),
+  static const TokenColors colorsPlum = TokenColors(
+    background: Color(0xFF140512),
+    surface: Color(0xFF21101C),
+    surfaceRaised: Color(0xFF2E1826),
+    border: Color(0xFF3C2433),
+    borderStrong: Color(0xFF7F6A6C),
+    textPrimary: Color(0xFFF3E2D5),
+    textSecondary: Color(0xFFC2AFA4),
+    textDisabled: Color(0xFF826F6E),
+    primaryText: Color(0xFFD08A62),
+    onBackgroundText: Color(0xFFF3E2D5),
+    onBackgroundTextSecondary: Color(0xFFC2AFA4),
+    onFill: Color(0xFF140512),
+    ringTrack: Color(0xFF3C2433),
+    focusRing: Color(0xFFD08A62),
+    inverseSurface: Color(0xFFF3E2D5),
+    inverseText: Color(0xFF21101C),
     scrim: Color(0xFF000000),
-    primary: Color(0xFF60A5FA),
-    primaryHover: Color(0xFF5898E6),
-    primaryPressed: Color(0xFF538ED7),
+    primary: Color(0xFFD08A62),
+    primaryHover: Color(0xFFD3916B),
+    primaryPressed: Color(0xFFD49570),
     accentHealth: Color(0xFF0DCBC3),
-    accentHealthHover: Color(0xFF0CBBB3),
-    accentHealthPressed: Color(0xFF0BAFA8),
+    accentHealthHover: Color(0xFF1FCDC4),
+    accentHealthPressed: Color(0xFF29CEC5),
     accentTasks: Color(0xFFB4A1FC),
-    accentTasksHover: Color(0xFFA694E8),
-    accentTasksPressed: Color(0xFF9B8AD9),
+    accentTasksHover: Color(0xFFB9A6F9),
+    accentTasksPressed: Color(0xFFBCA9F7),
     accentCar: Color(0xFFE490D2),
-    accentCarHover: Color(0xFFD284C1),
-    accentCarPressed: Color(0xFFC47CB5),
+    accentCarHover: Color(0xFFE597D2),
+    accentCarPressed: Color(0xFFE69AD2),
     success: Color(0xFF4ADE80),
-    successHover: Color(0xFF44CC76),
-    successPressed: Color(0xFF40BF6E),
+    successHover: Color(0xFF58DE87),
+    successPressed: Color(0xFF5EDE8A),
     warning: Color(0xFFFBBF24),
-    warningHover: Color(0xFFE7B021),
-    warningPressed: Color(0xFFD8A41F),
+    warningHover: Color(0xFFFAC232),
+    warningPressed: Color(0xFFFAC339),
     danger: Color(0xFFF87171),
-    dangerHover: Color(0xFFE46868),
-    dangerPressed: Color(0xFFD56161),
+    dangerHover: Color(0xFFF87A79),
+    dangerPressed: Color(0xFFF77F7D),
     info: Color(0xFF38BDF8),
-    infoHover: Color(0xFF34AEE4),
-    infoPressed: Color(0xFF30A3D5),
-    primarySubtle: Color(0xFF1E304D),
-    accentHealthSubtle: Color(0xFF103644),
-    accentTasksSubtle: Color(0xFF2B304D),
-    accentCarSubtle: Color(0xFF332D47),
-    successSubtle: Color(0xFF1A3939),
-    warningSubtle: Color(0xFF36342B),
-    dangerSubtle: Color(0xFF362837),
-    infoSubtle: Color(0xFF17344D),
+    infoHover: Color(0xFF47C0F5),
+    infoPressed: Color(0xFF4EC1F4),
+    primarySubtle: Color(0xFF3D2427),
+    accentHealthSubtle: Color(0xFF1E2E37),
+    accentTasksSubtle: Color(0xFF392740),
+    accentCarSubtle: Color(0xFF402439),
+    successSubtle: Color(0xFF28312C),
+    warningSubtle: Color(0xFF442C1D),
+    dangerSubtle: Color(0xFF43202A),
+    infoSubtle: Color(0xFF252C3F),
   );
+
+  static const TokenColors colorsClay = TokenColors(
+    background: Color(0xFF93594F),
+    surface: Color(0xFFF6E8DD),
+    surfaceRaised: Color(0xFFEBD3C4),
+    border: Color(0xFFDEC0B0),
+    borderStrong: Color(0xFF937268),
+    textPrimary: Color(0xFF2A1511),
+    textSecondary: Color(0xFF74463D),
+    textDisabled: Color(0xFFA8877D),
+    primaryText: Color(0xFF9F4029),
+    onBackgroundText: Color(0xFFFFF1E8),
+    onBackgroundTextSecondary: Color(0xFFF3D3C6),
+    onFill: Color(0xFFFFF4EC),
+    ringTrack: Color(0xFFDEC0B0),
+    focusRing: Color(0xFFB4492F),
+    inverseSurface: Color(0xFF2A1511),
+    inverseText: Color(0xFFF6E8DD),
+    scrim: Color(0xFF2A1511),
+    primary: Color(0xFFB4492F),
+    primaryHover: Color(0xFFA9452D),
+    primaryPressed: Color(0xFFA3432B),
+    accentHealth: Color(0xFF006A66),
+    accentHealthHover: Color(0xFF03635F),
+    accentHealthPressed: Color(0xFF05605C),
+    accentTasks: Color(0xFF674EAB),
+    accentTasksHover: Color(0xFF62499F),
+    accentTasksPressed: Color(0xFF604799),
+    accentCar: Color(0xFF923D83),
+    accentCarHover: Color(0xFF8A3A7A),
+    accentCarPressed: Color(0xFF863875),
+    success: Color(0xFF126C34),
+    successHover: Color(0xFF146531),
+    successPressed: Color(0xFF156230),
+    warning: Color(0xFF984608),
+    warningHover: Color(0xFF8F4209),
+    warningPressed: Color(0xFF8B4009),
+    danger: Color(0xFFB91C1C),
+    dangerHover: Color(0xFFAE1B1B),
+    dangerPressed: Color(0xFFA81B1B),
+    info: Color(0xFF036398),
+    infoHover: Color(0xFF065D8D),
+    infoPressed: Color(0xFF085A88),
+    primarySubtle: Color(0xFFF1DBCF),
+    accentHealthSubtle: Color(0xFFE2DED3),
+    accentTasksSubtle: Color(0xFFEBDCD9),
+    accentCarSubtle: Color(0xFFEEDAD6),
+    successSubtle: Color(0xFFE4DECF),
+    warningSubtle: Color(0xFFEEDBCC),
+    dangerSubtle: Color(0xFFF1D8CE),
+    infoSubtle: Color(0xFFE3DDD7),
+  );
+
+  static const TokenColors colorsGlow = TokenColors(
+    background: Color(0xFF02080B),
+    surface: Color(0xFF071A20),
+    surfaceRaised: Color(0xFF0B2830),
+    border: Color(0xFF123840),
+    borderStrong: Color(0xFF50787F),
+    textPrimary: Color(0xFFE4F7F6),
+    textSecondary: Color(0xFF8DB8BD),
+    textDisabled: Color(0xFF57797E),
+    primaryText: Color(0xFF46D2D7),
+    onBackgroundText: Color(0xFFE4F7F6),
+    onBackgroundTextSecondary: Color(0xFF8DB8BD),
+    onFill: Color(0xFF02080B),
+    ringTrack: Color(0xFF123840),
+    focusRing: Color(0xFF46D2D7),
+    inverseSurface: Color(0xFFE4F7F6),
+    inverseText: Color(0xFF071A20),
+    scrim: Color(0xFF000000),
+    primary: Color(0xFF46D2D7),
+    primaryHover: Color(0xFF53D5D9),
+    primaryPressed: Color(0xFF59D6DB),
+    accentHealth: Color(0xFF0DCBC3),
+    accentHealthHover: Color(0xFF1ECFC7),
+    accentHealthPressed: Color(0xFF27D0C9),
+    accentTasks: Color(0xFFB4A1FC),
+    accentTasksHover: Color(0xFFB8A8FC),
+    accentTasksPressed: Color(0xFFBAABFB),
+    accentCar: Color(0xFFE490D2),
+    accentCarHover: Color(0xFFE498D5),
+    accentCarPressed: Color(0xFFE49CD6),
+    success: Color(0xFF4ADE80),
+    successHover: Color(0xFF56E089),
+    successPressed: Color(0xFF5CE18E),
+    warning: Color(0xFFFBBF24),
+    warningHover: Color(0xFFF9C335),
+    warningPressed: Color(0xFFF8C63D),
+    danger: Color(0xFFF87171),
+    dangerHover: Color(0xFFF67C7C),
+    dangerPressed: Color(0xFFF68181),
+    info: Color(0xFF38BDF8),
+    infoHover: Color(0xFF46C2F8),
+    infoPressed: Color(0xFF4DC4F8),
+    primarySubtle: Color(0xFF11373D),
+    accentHealthSubtle: Color(0xFF08363A),
+    accentTasksSubtle: Color(0xFF233043),
+    accentCarSubtle: Color(0xFF2A2D3C),
+    successSubtle: Color(0xFF12392F),
+    warningSubtle: Color(0xFF2E3421),
+    dangerSubtle: Color(0xFF2E282D),
+    infoSubtle: Color(0xFF0F3443),
+  );
+
+  /// Colours by theme id.
+  static const Map<String, TokenColors> colorsByTheme = <String, TokenColors>{
+    'ivory': colorsIvory,
+    'plum': colorsPlum,
+    'clay': colorsClay,
+    'glow': colorsGlow,
+  };
 
   static const double scrimOpacityLight = 0.4;
   static const double scrimOpacityDark = 0.6;
@@ -337,14 +476,28 @@ abstract final class DesignTokens {
 
   static const TokenElevation? elev0 = null;
   static const TokenElevation elev1 = TokenElevation(
-    light: TokenShadow(
+    ivory: TokenShadow(
       x: 0,
       y: 4,
       blur: 16,
-      color: Color(0xFF0F172A),
+      color: Color(0xFF0E0B05),
       opacity: 0.08,
     ),
-    dark: TokenShadow(
+    plum: TokenShadow(
+      x: 0,
+      y: 4,
+      blur: 16,
+      color: Color(0xFF000000),
+      opacity: 0.4,
+    ),
+    clay: TokenShadow(
+      x: 0,
+      y: 4,
+      blur: 16,
+      color: Color(0xFF2A1511),
+      opacity: 0.08,
+    ),
+    glow: TokenShadow(
       x: 0,
       y: 4,
       blur: 16,
@@ -353,14 +506,28 @@ abstract final class DesignTokens {
     ),
   );
   static const TokenElevation elev2 = TokenElevation(
-    light: TokenShadow(
+    ivory: TokenShadow(
       x: 0,
       y: 8,
       blur: 24,
-      color: Color(0xFF0F172A),
+      color: Color(0xFF0E0B05),
       opacity: 0.12,
     ),
-    dark: TokenShadow(
+    plum: TokenShadow(
+      x: 0,
+      y: 8,
+      blur: 24,
+      color: Color(0xFF000000),
+      opacity: 0.5,
+    ),
+    clay: TokenShadow(
+      x: 0,
+      y: 8,
+      blur: 24,
+      color: Color(0xFF2A1511),
+      opacity: 0.12,
+    ),
+    glow: TokenShadow(
       x: 0,
       y: 8,
       blur: 24,
