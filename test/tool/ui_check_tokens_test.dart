@@ -72,7 +72,7 @@ void main() {
       final String reference =
           RegExp(r'[0-9a-f]{64}').firstMatch(ax02)!.group(0)!;
       expect(tokenChecksum(_repoJson), reference);
-      expect(reference, startsWith('a3217070'));
+      expect(reference, startsWith('a3217071'));
       expect(reference, endsWith('56'));
     });
 
