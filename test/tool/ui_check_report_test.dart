@@ -120,7 +120,7 @@ void main() {
     for (final GroupSummary g in t.groups) {
       final String id =
           g.id == separateGroupId ? '${g.id} (reported apart)' : g.id;
-      expect(r, contains('| $id | ${g.threshold} | ${g.pairsPerTheme} |'));
+      expect(r, contains('| $id | ${g.threshold} | ${g.pairsLabel} |'));
     }
     expect(r, contains('VTG-01…VTG-09: $expectedPairCount pair checks'));
   });

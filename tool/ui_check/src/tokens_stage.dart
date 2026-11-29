@@ -24,15 +24,31 @@ final class Finding {
   String toString() => '$rule $message';
 }
 
-/// Contrast summary of one group for the report (VT-02).
+/// Contrast summary of one group for the report (VT-02): pairs and the
+/// lowest ratio per theme (tokens 2.0: four themes, ADR-UI-011).
 final class GroupSummary {
   GroupSummary(this.id, this.threshold);
 
   final String id;
   final double threshold;
-  int pairsPerTheme = 0;
-  double? minLight;
-  double? minDark;
+
+  /// Pairs per theme.
+  final Map<String, int> pairs = <String, int>{
+    for (final String t in themeNames) t: 0,
+  };
+
+  /// Lowest ratio per theme; absent when no pair was computed.
+  final Map<String, double> minima = <String, double>{};
+
+  /// Pairs per theme as `ivory/plum/clay/glow`, e.g. `3/3/2/3`.
+  String get pairsLabel =>
+      themeNames.map((String t) => '${pairs[t]}').join('/');
+
+  /// Lowest ratio of [theme] to two decimals, or `n/a`.
+  String minLabel(String theme) {
+    final double? m = minima[theme];
+    return m == null ? 'n/a' : (hundredths(m) / 100).toStringAsFixed(2);
+  }
 }
 
 /// Output of [runTokensStage].
@@ -193,7 +209,7 @@ StageResult runTokensStage({
   // VT-01 step 5: six-digit hex colours; alias targets exist.
   final List<String> names = colorNames();
   final Map<String, Map<String, String>> themes = <String, Map<String, String>>{};
-  for (final String theme in <String>['light', 'dark']) {
+  for (final String theme in themeNames) {
     final Object? c = _at(tokens, 'color.$theme');
     final Map<String, String> colors = <String, String>{};
     if (c is Map<String, Object?>) {
@@ -247,10 +263,16 @@ StageResult runTokensStage({
         'and AX-02 together, AX-07)');
   }
 
-  // TK-08: dark background is never pure black.
-  final String? darkBg = themes['dark']!['background'];
-  if (darkBg != null && darkBg.toUpperCase() == '#000000') {
-    fail('TK-08', 'color.dark.background is #000000');
+  // TK-08: the background of a dark theme is never pure black.
+  for (final String theme in themeNames) {
+    final String? surface = themes[theme]!['surface'];
+    final String? bg = themes[theme]!['background'];
+    if (surface != null &&
+        relativeLuminance(surface) < darkSurfaceLuminance &&
+        bg != null &&
+        bg.toUpperCase() == '#000000') {
+      fail('TK-08', 'color.$theme.background is #000000');
+    }
   }
 
   // VT-01 step 2 / MC-02: the committed generated file equals a fresh one.
@@ -292,13 +314,25 @@ StageResult runTokensStage({
         'order; found ${ids.join(', ')} (a new pair needs an ADR, AGX-05)');
   }
   final Object? surfaces = _at(tokens, 'contrast.surfaces');
-  if (surfaces is! List<Object?> ||
-      surfaces.join(',') != 'background,surface,surface-raised') {
-    fail('VT-01', 'contrast.surfaces must be background, surface, '
-        'surface-raised');
+  bool surfacesOk = surfaces is Map<String, Object?> &&
+      surfaces.keys.join(',') == themeNames.join(',');
+  if (surfacesOk) {
+    for (final String t in themeNames) {
+      final Object? l = (surfaces as Map<String, Object?>)[t];
+      if (l is! List<Object?> || l.join(',') != textSurfaces[t]!.join(',')) {
+        surfacesOk = false;
+      }
+    }
+  }
+  if (!surfacesOk) {
+    fail('VT-01', 'contrast.surfaces must give, per theme in order '
+        '${themeNames.join(', ')}, the text surfaces background, surface, '
+        'surface-raised (Clay: surface, surface-raised; SE-13)');
   }
 
-  int counted = 0;
+  final Map<String, int> counted = <String, int>{
+    for (final String t in themeNames) t: 0,
+  };
   for (final GroupSpec spec in contrastGroups) {
     final GroupSummary summary = GroupSummary(spec.id, spec.threshold);
     summaries.add(summary);
@@ -332,50 +366,70 @@ StageResult runTokensStage({
       final Object? fgNode = s['fg'];
       final Object? bgNode = s['bg'];
       final Object? mode = s['mode'];
-      if (fgNode is! List<Object?> || bgNode is! List<Object?>) {
-        fail('VT-06', '$label needs "fg" and "bg" lists');
+      final bool bgIsRef = bgNode == textSurfacesRef;
+      if (fgNode is! List<Object?> || (bgNode is! List<Object?> && !bgIsRef)) {
+        fail('VT-06', '$label needs an "fg" list and a "bg" list or '
+            '"$textSurfacesRef"');
+        continue;
+      }
+      if (bgIsRef && mode != 'product') {
+        fail('VT-06', '$label: "$textSurfacesRef" needs mode "product"');
         continue;
       }
       final List<String> fg = fgNode.map((Object? e) => '$e').toList();
-      final List<String> bg = bgNode.map((Object? e) => '$e').toList();
+      final List<String> bgList = bgNode is List<Object?>
+          ? bgNode.map((Object? e) => '$e').toList()
+          : <String>[];
       bool known = true;
-      for (final String n in <String>[...fg, ...bg]) {
+      for (final String n in <String>[...fg, ...bgList]) {
         if (!names.contains(n)) {
           fail('VT-06', '$label uses "$n", which is not a colour token');
           known = false;
         }
       }
-      final List<List<String>> pairs = <List<String>>[];
-      if (mode == 'product') {
-        for (final String f in fg) {
-          for (final String g in bg) {
-            pairs.add(<String>[f, g]);
-          }
-        }
-      } else if (mode == 'zip') {
-        if (fg.length != bg.length) {
-          fail('VT-06', '$label is "zip" but fg and bg differ in length');
-          continue;
-        }
-        for (int i = 0; i < fg.length; i++) {
-          pairs.add(<String>[fg[i], bg[i]]);
-        }
-      } else {
+      if (mode == 'zip' && fg.length != bgList.length) {
+        fail('VT-06', '$label is "zip" but fg and bg differ in length');
+        continue;
+      }
+      if (mode != 'product' && mode != 'zip') {
         fail('VT-06', '$label mode "$mode" is not product or zip (AX-05)');
         continue;
       }
-      if (s['count-per-theme'] != pairs.length) {
-        fail('VT-03', '$label count-per-theme is ${s['count-per-theme']}, '
-            'the sets give ${pairs.length}');
-      }
-      summary.pairsPerTheme += pairs.length;
-      if (spec.id != separateGroupId) {
-        counted += pairs.length * 2;
-      }
-      if (!known) {
+      final Object? setThreshold = s['threshold'];
+      if (setThreshold != null &&
+          (setThreshold is! num || setThreshold.toDouble() > spec.threshold)) {
+        fail('VT-02', '$label threshold $setThreshold must be a number not '
+            'above the group threshold ${spec.threshold} (large text only)');
         continue;
       }
-      for (final String theme in <String>['light', 'dark']) {
+      final double threshold =
+          setThreshold is num ? setThreshold.toDouble() : spec.threshold;
+      final Object? countNode = s['count'];
+      final Object? minNode = s['min'];
+      final Map<String, Object?> countMap =
+          countNode is Map<String, Object?> ? countNode : <String, Object?>{};
+      final Map<String, Object?> minMap =
+          minNode is Map<String, Object?> ? minNode : <String, Object?>{};
+      for (final String theme in themeNames) {
+        final List<String> bg = bgIsRef ? textSurfaces[theme]! : bgList;
+        final List<List<String>> pairs = <List<String>>[
+          if (mode == 'product')
+            for (final String f in fg)
+              for (final String g in bg) <String>[f, g]
+          else
+            for (int i = 0; i < fg.length; i++) <String>[fg[i], bg[i]],
+        ];
+        if (countMap[theme] != pairs.length) {
+          fail('VT-03', '$label count.$theme is ${countMap[theme]}, the set '
+              'gives ${pairs.length}');
+        }
+        summary.pairs[theme] = summary.pairs[theme]! + pairs.length;
+        if (spec.id != separateGroupId) {
+          counted[theme] = counted[theme]! + pairs.length;
+        }
+        if (!known) {
+          continue;
+        }
         final Map<String, String> colors = themes[theme]!;
         double? setMin;
         for (final List<String> p in pairs) {
@@ -385,34 +439,33 @@ StageResult runTokensStage({
             continue; // reported by VT-01 above
           }
           final double ratio = contrastRatio(a, b);
-          if (!meetsThreshold(ratio, spec.threshold)) {
+          if (!meetsThreshold(ratio, threshold)) {
             fail(spec.id, '(VT-02) $theme ${p[0]} on ${p[1]}: '
-                '${ratio.toStringAsFixed(4)} < ${spec.threshold}');
+                '${ratio.toStringAsFixed(4)} < $threshold');
           }
           setMin = setMin == null || ratio < setMin ? ratio : setMin;
         }
         if (setMin == null) {
           continue;
         }
-        final Object? recorded = s['min-$theme'];
+        final Object? recorded = minMap[theme];
         if (recorded is! num ||
             hundredths(recorded.toDouble()) != hundredths(setMin)) {
-          fail('VT-03', '$label min-$theme is $recorded, computed '
+          fail('VT-03', '$label min.$theme is $recorded, computed '
               '${_fmt(setMin)} (${setMin.toStringAsFixed(4)})');
         }
-        if (theme == 'light') {
-          final double? old = summary.minLight;
-          summary.minLight = old == null || setMin < old ? setMin : old;
-        } else {
-          final double? old = summary.minDark;
-          summary.minDark = old == null || setMin < old ? setMin : old;
-        }
+        final double? old = summary.minima[theme];
+        summary.minima[theme] = old == null || setMin < old ? setMin : old;
       }
     }
   }
-  if (counted != expectedPairCount) {
-    fail('VT-03', 'VTG-01…VTG-09 give $counted pair checks, expected '
-        '$expectedPairCount (AX-06, table 2-8)');
+  int countedAll = 0;
+  for (final String theme in themeNames) {
+    countedAll += counted[theme]!;
+    if (counted[theme] != expectedPairsPerTheme[theme]) {
+      fail('VT-03', 'VTG-01…VTG-09 give ${counted[theme]} pair checks in '
+          '$theme, expected ${expectedPairsPerTheme[theme]} (AX-06)');
+    }
   }
 
   // ADR-UI-009: profile and manifest.
@@ -448,7 +501,7 @@ StageResult runTokensStage({
         'checksum')
     ..add('  ${status('MC-02')} MC-02 $generatedPath equals a fresh '
         'generation')
-    ..add('  ${status('TK-08')} TK-08 dark background is not #000000')
+    ..add('  ${status('TK-08')} TK-08 dark theme background is not #000000')
     ..add('  ${status('VT-02')} VT-02 contrast thresholds (text 4.5, '
         'border/graphic 3)')
     ..add('  ${status('VT-03')} VT-03 $expectedPairCount pair checks and '
@@ -459,19 +512,24 @@ StageResult runTokensStage({
     ..add('  EXEMPT VT-04 $exemptPairNote')
     ..add('  NOT_COVERED VT-05 widget-level pixel contrast: component '
         'widget tests (later tasks), not this stage')
-    ..add('Contrast (VT-02), pairs per theme and minima:');
+    ..add('Contrast (VT-02), pairs per theme (${themeNames.join('/')}) and '
+        'minima:');
   for (final GroupSummary g in summaries) {
-    final String light = g.minLight == null ? 'n/a' : _fmt(g.minLight!);
-    final String dark = g.minDark == null ? 'n/a' : _fmt(g.minDark!);
+    final String minima = themeNames
+        .map((String t) => '$t ${g.minLabel(t)}')
+        .join(', ');
     final String note = g.id == separateGroupId ? ' (reported separately)' : '';
-    report.add('  ${g.id} threshold ${g.threshold} · ${g.pairsPerTheme} '
-        'per theme · min light $light · min dark $dark$note');
+    report.add('  ${g.id} threshold ${g.threshold} · ${g.pairsLabel} pairs · '
+        'min $minima$note');
   }
   final GroupSummary separate =
       summaries.firstWhere((GroupSummary g) => g.id == separateGroupId);
+  final int separateAll =
+      separate.pairs.values.fold<int>(0, (int a, int b) => a + b);
   report
-    ..add('  total VTG-01…VTG-09: $counted checks (${counted ~/ 2} per '
-        'theme); $separateGroupId: ${separate.pairsPerTheme * 2} checks')
+    ..add('  total VTG-01…VTG-09: $countedAll checks '
+        '(${themeNames.map((String t) => '$t ${counted[t]}').join(', ')}); '
+        '$separateGroupId: $separateAll checks')
     ..add('Profile: ${profile.name} (token checks are never reduced, '
         'ADR-UI-009 §2)');
   if (manifest != null) {

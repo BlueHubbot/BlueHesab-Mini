@@ -211,7 +211,7 @@ class Tokens(CheckCase):
         cells[4] = " " + "".join(chr(c) for c in (0x6F9, 0x6F9, 0x66B, 0x6F9, 0x6F9)) + " "  # 99.99 in Persian digits
         lines[i] = "|".join(cells)
         self.sb.write(self.APPENDIX, "\n".join(lines))
-        self.expect(r"ERROR T2 docs/design/ui-spec/A-appendix-tokens\.md: VTG-01 row 1 light: table 99\.99")
+        self.expect(r"ERROR T2 docs/design/ui-spec/A-appendix-tokens\.md: VTG-01 row 1 ivory: table 99\.99")
 
 
 class DataModelDdl(CheckCase):

@@ -19,7 +19,7 @@ Checks (what each one proves is explained in docs/ops/CONSISTENCY_AUDIT.md):
   R7  Arabic yeh/kaf/tatweel in Persian text (WR-02), except lines that talk about them
   D1  IDs *defined* in project docs are unique and do not collide with spec definitions
   T1  design_tokens.json checksum (AX-02) is intact and the file is LF only
-  T2  contrast numbers of spec appendix A-4 (VTG groups, AX-06 totals, the 210 count) recomputed from the tokens
+  T2  contrast numbers of spec appendix A-4 (one row per set of contrast.groups: pairs and minimum per theme, every pair at or above its threshold) recomputed from the tokens
   S1  (--spec-report) rule IDs referenced inside the spec but never defined there
 """
 import hashlib, json, re, sys
@@ -233,23 +233,26 @@ def _cr(a, b):
     la, lb = _lum(a), _lum(b)
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
-def _vtg_sets(c):
-    fills = ["primary", "success", "warning", "danger", "info", "accent-health", "accent-tasks", "accent-car"]
-    surfs = ["background", "surface", "surface-raised"]
-    return [  # same order as the rows of table A-4-a
-        [_cr(c["text-primary"], c[s]) for s in surfs],
-        [_cr(c["text-secondary"], c[s]) for s in surfs],
-        [_cr(c[f], c[s]) for f in fills for s in surfs],
-        [_cr(c["on-fill"], c[f + x]) for f in fills for x in ("", "-hover", "-pressed")],
-        [_cr(c[f], c[f + "-subtle"]) for f in fills],
-        [_cr(c["text-primary"], c[f + "-subtle"]) for f in fills],
-        [_cr(c["inverse-text"], c["inverse-surface"])],
-        [_cr(c["border-strong"], c[s]) for s in surfs],
-        [_cr(c[f], c["ring-track"]) for f in ("primary", "accent-health", "accent-tasks", "accent-car")],
-        [_cr(c[f], c[s]) for f in fills for s in surfs],
-        [_cr(c["focus-ring"], c[s]) for s in surfs],
-        [_cr(c[k], c["surface"]) for k in ("primary", "text-secondary", "border-strong")],
-    ]
+THEMES = ["ivory", "plum", "clay", "glow"]  # ADR-UI-011, tokens 2.0
+
+def _vtg_sets(tokens):
+    """Per set of contrast.groups, in file order (= rows of table A-4-a):
+    (group id, {theme: [(ratio, threshold), ...]}). Same expansion as
+    tool/ui_check (product/zip; "text-surfaces" = contrast.surfaces.<theme>)."""
+    out = []
+    surfaces = tokens["contrast"]["surfaces"]
+    for g in tokens["contrast"]["groups"]:
+        for s in g["sets"]:
+            th = s.get("threshold", g["threshold"])
+            per = {}
+            for t in THEMES:
+                c = tokens["color"][t]
+                bg = surfaces[t] if s["bg"] == "text-surfaces" else s["bg"]
+                pairs = ([(f, b) for f in s["fg"] for b in bg] if s["mode"] == "product"
+                         else list(zip(s["fg"], bg)))
+                per[t] = [(_cr(c[f], c[b]), th) for f, b in pairs]
+            out.append((g["id"], per))
+    return out
 
 appendix = SPEC / "A-appendix-tokens.md"
 if tokens and appendix.exists():
@@ -258,25 +261,27 @@ if tokens and appendix.exists():
     for line in read(appendix).splitlines():
         if line.startswith("| VTG-"):
             cells = [c.strip() for c in line.strip("|").split("|")]
-            if len(cells) == 6:
-                rows.append((cells[0], int(cells[2].translate(fa)), Decimal(cells[3].translate(fa)),
-                             Decimal(cells[4].translate(fa)), cells[5]))
-    if len(rows) != 12:
-        err("T2", rel(appendix), f"expected 12 VTG rows in table A-4-a, found {len(rows)}")
+            if len(cells) == 8:
+                counts = [int(x) for x in cells[2].translate(fa).split("/")]
+                rows.append((cells[0], counts, [Decimal(x.translate(fa)) for x in cells[3:7]], cells[7]))
+    sets = _vtg_sets(tokens)
+    if len(rows) != len(sets):
+        err("T2", rel(appendix), f"expected {len(sets)} VTG rows in table A-4-a (one per set of contrast.groups), found {len(rows)}")
     else:
-        light, dark = _vtg_sets(tokens["color"]["light"]), _vtg_sets(tokens["color"]["dark"])
         q = Decimal("0.01")
-        for k, (gid, n, mn_l, mn_d, in28) in enumerate(rows):
-            if len(light[k]) != n:
-                err("T2", rel(appendix), f"{gid} row {k + 1}: table says {n} pairs, tokens give {len(light[k])}")
-            for theme, vals, claimed in (("light", light[k], mn_l), ("dark", dark[k], mn_d)):
-                got = Decimal(repr(min(vals))).quantize(q, rounding=ROUND_HALF_UP)
+        for k, ((gid, counts, mins, in28), (tid, per)) in enumerate(zip(rows, sets)):
+            if gid != tid:
+                err("T2", rel(appendix), f"row {k + 1}: table says {gid}, contrast.groups has {tid}")
+            for t, n, claimed in zip(THEMES, counts, mins):
+                vals = per[t]
+                if len(vals) != n:
+                    err("T2", rel(appendix), f"{gid} row {k + 1} {t}: table says {n} pairs, tokens give {len(vals)}")
+                bad = [r for r, th in vals if r < th]
+                if bad:
+                    err("T2", rel(appendix), f"{gid} row {k + 1} {t}: {len(bad)} pair(s) under the threshold")
+                got = Decimal(repr(min(r for r, _ in vals))).quantize(q, rounding=ROUND_HALF_UP)
                 if got != claimed:
-                    err("T2", rel(appendix), f"{gid} row {k + 1} {theme}: table {claimed}, recomputed {got}")
-        rowed = sum(r[1] for r in rows if r[4] == "بله")
-        total = rowed + rows[5][1] + rows[6][1]
-        if rowed != 96 or total != 105 or total * 2 != 210:
-            err("T2", rel(appendix), f"AX-06 totals broken: rows-in-2-8={rowed} (96), per theme={total} (105), both themes={total * 2} (210)")
+                    err("T2", rel(appendix), f"{gid} row {k + 1} {t}: table {claimed}, recomputed {got}")
 else:
     if tokens is not None:
         warn("T2", rel(appendix), "appendix missing; contrast numbers not recomputed")

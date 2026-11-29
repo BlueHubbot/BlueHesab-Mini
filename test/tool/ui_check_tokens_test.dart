@@ -72,18 +72,18 @@ void main() {
       final String reference =
           RegExp(r'[0-9a-f]{64}').firstMatch(ax02)!.group(0)!;
       expect(tokenChecksum(_repoJson), reference);
-      expect(reference, startsWith('e6064535'));
-      expect(reference, endsWith('3e'));
+      expect(reference, startsWith('a3217070'));
+      expect(reference, endsWith('56'));
     });
 
-    test('210 contrast checks, groups and minima are reported (VT-02, VT-03)',
-        () {
+    test('408 contrast checks over four themes, groups and minima are '
+        'reported (VT-02, VT-03)', () {
       final List<String> report =
           _run(_repoJson, generated: _repoGenerated).report;
       expect(
         report,
-        contains('  total VTG-01…VTG-09: 210 checks (105 per theme); '
-            'VTG-10: 6 checks'),
+        contains('  total VTG-01…VTG-09: 408 checks (ivory 107, plum 107, '
+            'clay 87, glow 107); VTG-10: 12 checks'),
       );
       for (int i = 1; i <= 10; i++) {
         final String id = 'VTG-${i.toString().padLeft(2, '0')}';
@@ -91,8 +91,8 @@ void main() {
       }
       expect(
         report,
-        contains('  VTG-06 threshold 3.0 · 3 per theme · min light 3.31 · '
-            'min dark 3.30'),
+        contains('  VTG-06 threshold 3.0 · 3/3/2/3 pairs · min ivory 3.01, '
+            'plum 3.28, clay 3.02, glow 3.19'),
       );
     });
 
@@ -138,8 +138,8 @@ void main() {
   group('broken fixtures fail with their rule ID (VR-07 b, MC-23)', () {
     test('a colour change without a new checksum fails VT-01', () {
       final List<int> json = _mutate(
-        '"text-disabled": "#94A3B8"',
-        '"text-disabled": "#94A3B9"',
+        '"text-disabled": "#9A9588"',
+        '"text-disabled": "#9A9589"',
       );
       expect(_run(json).failedRules, <String>['VT-01']);
     });
@@ -147,7 +147,7 @@ void main() {
     test('hand-edited design_tokens.g.dart fails MC-02', () {
       final String edited = utf8
           .decode(_repoGenerated)
-          .replaceFirst('Color(0xFFF8FAFC)', 'Color(0xFFF8FAFD)');
+          .replaceFirst('Color(0xFFF3EBD6)', 'Color(0xFFF3EBD7)');
       final StageResult r = _run(_repoJson, generated: utf8.encode(edited));
       expect(r.failedRules, <String>['MC-02']);
     });
@@ -162,25 +162,31 @@ void main() {
       expect(r.failedRules, <String>['MC-02']);
     });
 
-    test('a pure black dark background fails TK-08', () {
+    test('a pure black dark theme background fails TK-08', () {
       final List<int> json = _withChecksum(_mutate(
-        '"background": "#0B1220"',
+        '"background": "#140512"',
         '"background": "#000000"',
       ));
-      expect(_run(json).failedRules, contains('TK-08'));
+      final StageResult r = _run(json);
+      expect(r.failedRules, contains('TK-08'));
+      expect(
+        r.findings.where((Finding f) => f.rule == 'TK-08').single.message,
+        'color.plum.background is #000000',
+      );
     });
 
     test('a pair just under its threshold fails with the group ID', () {
-      // #757575 on #F8FAFC is 4.40, under the 4.5 of VTG-01.
+      // #5A4A50 on the Plum background #140512 is 2.39, under the 4.5 of
+      // VTG-01.
       final List<int> json = _withChecksum(_mutate(
-        '"text-secondary": "#64748B"',
-        '"text-secondary": "#757575"',
+        '"text-secondary": "#C2AFA4"',
+        '"text-secondary": "#5A4A50"',
       ));
       final StageResult r = _run(json);
       expect(r.failedRules, contains('VTG-01'));
       expect(
         r.findings.where((Finding f) => f.rule == 'VTG-01').first.message,
-        contains('light text-secondary on background'),
+        contains('plum text-secondary on background'),
       );
     });
 
@@ -208,45 +214,62 @@ void main() {
 
     test('a colour that is not six-digit hex fails VT-01', () {
       final List<int> json = _withChecksum(_mutate(
-        '"text-disabled": "#94A3B8"',
-        '"text-disabled": "#94A"',
+        '"text-disabled": "#9A9588"',
+        '"text-disabled": "#9A9"',
       ));
       expect(_run(json).failedRules, <String>['VT-01']);
     });
 
-    test('a wrong count-per-theme fails VT-03', () {
+    const String focusSet = '"fg": ["focus-ring"],\n'
+        '            "bg": "text-surfaces",\n'
+        '            "count": {\n'
+        '              "ivory": 3,\n'
+        '              "plum": 3,\n'
+        '              "clay": 2,\n'
+        '              "glow": 3\n'
+        '            },';
+
+    test('a wrong count fails VT-03', () {
       final List<int> json = _withChecksum(_mutate(
-        '"fg": ["focus-ring"],\n'
-            '            "bg": ["background", "surface", "surface-raised"],\n'
-            '            "count-per-theme": 3,',
-        '"fg": ["focus-ring"],\n'
-            '            "bg": ["background", "surface", "surface-raised"],\n'
-            '            "count-per-theme": 4,',
+        focusSet,
+        focusSet.replaceFirst('"ivory": 3,', '"ivory": 4,'),
       ));
       expect(_run(json).failedRules, <String>['VT-03']);
     });
 
     test('a minimum that differs from table 2-8 fails VT-03', () {
       final List<int> json =
-          _withChecksum(_mutate('"min-light": 4.94,', '"min-light": 4.95,'));
+          _withChecksum(_mutate('"ivory": 5.77,', '"ivory": 5.78,'));
       expect(_run(json).failedRules, <String>['VT-03']);
     });
 
-    test('a pair count other than 210 fails VT-03', () {
+    test('a pair count other than the per-theme count fails VT-03', () {
       final List<int> json = _withChecksum(_mutate(
+        focusSet,
         '"fg": ["focus-ring"],\n'
-            '            "bg": ["background", "surface", "surface-raised"],\n'
-            '            "count-per-theme": 3,',
-        '"fg": ["focus-ring"],\n'
-            '            "bg": ["background", "surface"],\n'
-            '            "count-per-theme": 2,',
+            '            "bg": ["surface"],\n'
+            '            "count": {\n'
+            '              "ivory": 1,\n'
+            '              "plum": 1,\n'
+            '              "clay": 1,\n'
+            '              "glow": 1\n'
+            '            },',
       ));
       final StageResult r = _run(json);
       expect(r.failedRules, <String>['VT-03']);
       expect(
         r.findings.map((Finding f) => f.message),
-        contains(startsWith('VTG-01…VTG-09 give 208 pair checks')),
+        contains(startsWith('VTG-01…VTG-09 give 105 pair checks in ivory')),
       );
+    });
+
+    test('Clay text surfaces other than surface and surface-raised fail VT-01',
+        () {
+      final List<int> json = _withChecksum(_mutate(
+        '"clay": ["surface", "surface-raised"]',
+        '"clay": ["background", "surface", "surface-raised"]',
+      ));
+      expect(_run(json).failedRules, contains('VT-01'));
     });
 
     test('an unregistered contrast group fails VT-06', () {

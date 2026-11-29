@@ -7,8 +7,9 @@
 //    tool/ui_check/make_theme_candidates.py): the Dart rule re-derives every
 //    role from themes-v2.json + the proposed owner values and must match
 //    byte for byte; then the full VTG set runs per theme and must pass.
-// Nothing here touches design/tokens/design_tokens.json (v1.1 still binds
-// code, SE-13 interim rule).
+// The token file only gives the role list and the state-layer opacities;
+// test/tool/tokens_v2_values_test.dart checks that tokens 2.0 hold exactly
+// these derived values (T-012 criterion 1).
 
 import 'dart:convert';
 import 'dart:io';
@@ -84,9 +85,15 @@ Map<String, List<VtgPair>> vtgPairs({required bool backgroundCarriesText}) {
   };
 }
 
-/// The 46 roles of table A-2-a, read from the v1 token file (light set).
+/// The 49 roles of table A-2-a, read from the token file (Ivory set).
 List<String> contractRoles() =>
-    obj(obj(readJson(tokensPath)['color'])['light']).keys.toList();
+    obj(obj(readJson(tokensPath)['color'])['ivory']).keys.toList();
+
+/// Roles taken from themes-v2.json as is, not derived (SE-13).
+const List<String> onBackgroundRoles = <String>[
+  'on-background-text',
+  'on-background-text-secondary',
+];
 
 ThemeSource sourceOf(String id, Map<String, Object?> v2Theme,
     Map<String, Object?> candidateTheme) {
@@ -162,11 +169,11 @@ void main() {
       expect(relativeLuminanceRgb(s), lessThan(relativeLuminanceRgb(0xB4492F)));
     });
 
-    test('derived role set = 46 contract roles + primary-text', () {
+    test('derived roles + on-background roles = the 49 contract roles', () {
       final Map<String, int> roles = deriveThemeRoles(sourceOf(
           'ivory', obj(v2Themes['ivory']), obj(candThemes['ivory'])));
-      expect(roles.keys.toSet(),
-          <String>{...contractRoles(), 'primary-text'});
+      expect(<String>{...roles.keys, ...onBackgroundRoles},
+          contractRoles().toSet());
       expect(roles, hasLength(47));
     });
 
