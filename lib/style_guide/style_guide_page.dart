@@ -463,7 +463,7 @@ class _StyleGuidePageState extends State<StyleGuidePage> {
     // (15-digit toman amount, never cut, CM-07).
     final FixtureAmount a = _worst
         ? WorstSet.w01
-        : normalSet.statedTotals.totalBalance;
+        : normalSet.statedTotals!.totalBalance;
     // MN-03, RT-07: Row of [number island], space-1, [unit].
     return Align(
       alignment: AlignmentDirectional.centerStart,

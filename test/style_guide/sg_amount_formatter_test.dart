@@ -12,7 +12,7 @@ void main() {
   test('normal total balance in Persian digits with Persian separators', () {
     // 40,250,000 toman = 402,500,000 rial.
     expect(
-        sgTomanNumber(normalSet.statedTotals.totalBalance.minor,
+        sgTomanNumber(normalSet.statedTotals!.totalBalance.minor,
             latinDigits: false),
         '۴۰٬۲۵۰٬۰۰۰');
   });
