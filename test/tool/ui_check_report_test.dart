@@ -89,9 +89,9 @@ void main() {
 
   test('a broken input turns its rule RED (TK-08, MC-08) and FAIL', () {
     final String text = utf8.decode(_repoJson);
-    expect(text.split('"background": "#0B1220"').length, 2);
+    expect(text.split('"background": "#140512"').length, 2);
     final List<int> black = utf8.encode(
-        text.replaceFirst('"background": "#0B1220"', '"background": "#000000"'));
+        text.replaceFirst('"background": "#140512"', '"background": "#000000"'));
     final String r = buildReport(
       tokens: _tokens(black),
       rules: _rules(<String, String>{
@@ -120,7 +120,7 @@ void main() {
     for (final GroupSummary g in t.groups) {
       final String id =
           g.id == separateGroupId ? '${g.id} (reported apart)' : g.id;
-      expect(r, contains('| $id | ${g.threshold} | ${g.pairsPerTheme} |'));
+      expect(r, contains('| $id | ${g.threshold} | ${g.pairsLabel} |'));
     }
     expect(r, contains('VTG-01…VTG-09: $expectedPairCount pair checks'));
   });

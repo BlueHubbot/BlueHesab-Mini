@@ -13,7 +13,7 @@ final class RegistryEntry {
   /// Row of table A-2-a, e.g. `AXT-08` (`AX-02` for the root order).
   final String axt;
 
-  /// Dot path of the JSON object, e.g. `space` or `color.light`.
+  /// Dot path of the JSON object, e.g. `space` or `color.ivory`.
   final String path;
 
   /// Exact key set of that object, in file order.
@@ -33,7 +33,11 @@ const List<String> fillBaseNames = <String>[
   'info',
 ];
 
-/// Neutral colours (AXT-02).
+/// The four themes of ADR-UI-011, in file order (AXT-02, tokens 2.0).
+const List<String> themeNames = <String>['ivory', 'plum', 'clay', 'glow'];
+
+/// Neutral and text colours (AXT-02). `primary-text` and the two
+/// `on-background-*` roles are new in tokens 2.0 (SE-13, ADVISOR_REPLY-002).
 const List<String> neutralColorNames = <String>[
   'background',
   'surface',
@@ -43,6 +47,9 @@ const List<String> neutralColorNames = <String>[
   'text-primary',
   'text-secondary',
   'text-disabled',
+  'primary-text',
+  'on-background-text',
+  'on-background-text-secondary',
   'on-fill',
   'ring-track',
   'focus-ring',
@@ -105,9 +112,9 @@ List<RegistryEntry> registry() => <RegistryEntry>[
         'format-version',
         'checksum',
       ]),
-      const RegistryEntry('AXT-02', 'color', <String>['light', 'dark']),
-      RegistryEntry('AXT-03', 'color.light', colorNames()),
-      RegistryEntry('AXT-03', 'color.dark', colorNames()),
+      const RegistryEntry('AXT-02', 'color', themeNames),
+      for (final String t in themeNames)
+        RegistryEntry('AXT-03', 'color.$t', colorNames()),
       const RegistryEntry('AXT-04', 'alias', <String>[
         'accent-finance',
         'accent-finance-hover',
@@ -233,8 +240,8 @@ final class GroupSpec {
   final double threshold;
 }
 
-/// The ten groups in order. VTG-01…VTG-09 count toward 210 (VT-03);
-/// VTG-10 is reported separately.
+/// The ten groups in order. VTG-01…VTG-09 count toward [expectedPairCount]
+/// (VT-03); VTG-10 is reported separately.
 const List<GroupSpec> contrastGroups = <GroupSpec>[
   GroupSpec('VTG-01', 4.5),
   GroupSpec('VTG-02', 4.5),
@@ -248,11 +255,38 @@ const List<GroupSpec> contrastGroups = <GroupSpec>[
   GroupSpec('VTG-10', 3.3),
 ];
 
-/// Group reported apart from the 210 count (VT-03).
+/// Group reported apart from the pair count (VT-03).
 const String separateGroupId = 'VTG-10';
 
-/// Pairs of VTG-01…VTG-09 over both themes (VT-03, AX-06, table 2-8).
-const int expectedPairCount = 210;
+/// Pairs of VTG-01…VTG-09 per theme (VT-03, AX-06, tokens 2.0). Clay has
+/// no text on `background` (SE-13 Clay exception), so it runs fewer.
+const Map<String, int> expectedPairsPerTheme = <String, int>{
+  'ivory': 107,
+  'plum': 107,
+  'clay': 87,
+  'glow': 107,
+};
+
+/// Pairs of VTG-01…VTG-09 over all themes (VT-03, AX-06).
+const int expectedPairCount = 408;
+
+/// Text surfaces per theme (`contrast.surfaces`, VT-01): on Clay the
+/// mid-tone `background` carries no text of the contrast groups, only
+/// `on-background-text*` (SE-13 Clay exception, ADR-UI-011).
+const Map<String, List<String>> textSurfaces = <String, List<String>>{
+  'ivory': <String>['background', 'surface', 'surface-raised'],
+  'plum': <String>['background', 'surface', 'surface-raised'],
+  'clay': <String>['surface', 'surface-raised'],
+  'glow': <String>['background', 'surface', 'surface-raised'],
+};
+
+/// Value of a set's `bg` that means "the text surfaces of the theme"
+/// (`contrast.surfaces.<theme>`).
+const String textSurfacesRef = 'text-surfaces';
+
+/// A theme is dark when its `surface` luminance is under this value (the
+/// derivation rule of T-012; TK-08 and the elevation/scrim mode use it).
+const double darkSurfaceLuminance = 0.18;
 
 /// The only exempt pair (VT-04, DV-04): `border` on the surfaces.
 const String exemptPairNote =

@@ -14,7 +14,7 @@ dart run tool/ui_check/ui_check.dart gen                    # rewrite lib/design
 Exit codes: 0 pass, 1 findings, 64 usage error. Output is deterministic (VR-07 ث).
 
 ## VR-05 report (T-038)
-The command without a stage argument (`all`) also writes one Markdown report, by default `build/ui_check/report.md` under the root (git-ignored; `--report=<path>` overrides). Sections, in order: **Rules** (every token-stage rule and every covered MC row GREEN or RED with its finding count, VT-04 EXEMPT, VT-05 NOT_COVERED, every uncovered row UNCOVERED with its reason, MC-23), **Contrast pairs per group** (VTG-01…VTG-10, pairs per theme and minima, the 210 total, VT-02/VT-03), **Goldens changed** (GM-06) and **Device profile** (PV-03) — both say they belong to the "test" and "device" stages of VR-02 and are filled by later tasks — and **Findings**. Built by `src/report.dart` as a pure function: no clock, no absolute path, byte-equal over the same tree (VR-07). `tokens`, `rules` and `gen` write no report; exit codes are unchanged and stdout gains one last line naming the report.
+The command without a stage argument (`all`) also writes one Markdown report, by default `build/ui_check/report.md` under the root (git-ignored; `--report=<path>` overrides). Sections, in order: **Rules** (every token-stage rule and every covered MC row GREEN or RED with its finding count, VT-04 EXEMPT, VT-05 NOT_COVERED, every uncovered row UNCOVERED with its reason, MC-23), **Contrast pairs per group** (VTG-01…VTG-10, pairs and minima per theme, the total over the four themes, VT-02/VT-03), **Goldens changed** (GM-06) and **Device profile** (PV-03) — both say they belong to the "test" and "device" stages of VR-02 and are filled by later tasks — and **Findings**. Built by `src/report.dart` as a pure function: no clock, no absolute path, byte-equal over the same tree (VR-07). `tokens`, `rules` and `gen` write no report; exit codes are unchanged and stdout gains one last line naming the report.
 
 ## What the `tokens` stage checks
 | Rule | Check |
@@ -22,9 +22,9 @@ The command without a stage argument (`all`) also writes one Markdown report, by
 | AX-02 | UTF-8 without BOM, LF only, one final LF, keys in the order of block A-3 |
 | VT-01 | every name of table A-2-a (AXT-01…AXT-13) present and nothing else; six-digit hex colours; alias targets exist; `meta.checksum` = sha256 of the file with `"checksum": ""` (prints the right value on mismatch) |
 | MC-02 | `lib/design/tokens/design_tokens.g.dart` is byte-equal to a fresh generation |
-| TK-08 | the dark `background` is not `#000000` |
+| TK-08 | the `background` of a dark theme (surface luminance < 0.18) is not `#000000` |
 | VT-02 | every pair of `contrast.groups` in both themes meets its group threshold; a failure carries the group ID (VTG-nn) |
-| VT-03 | 210 pair checks for VTG-01…VTG-09, `count-per-theme` and the `min-*` values (two decimals) equal the computation; VTG-10 is reported apart |
+| VT-03 | per-theme pair checks for VTG-01…VTG-09 (tokens 2.0: Ivory, Plum, Glow 107, Clay 87, 408 in all), each set's `count` and `min` per theme (two decimals) equal the computation; VTG-10 is reported apart |
 | VT-04 | reported as the only exemption (`border` on surfaces) |
 | VT-05 | not covered here: pixel contrast belongs to component widget tests |
 | VT-06 | only groups VTG-01…VTG-10, only registered colour names |
@@ -77,3 +77,5 @@ Fixtures (MC-23): `fixtures/<id>.bad.dart.txt` and `<id>.good.dart.txt` per cove
 
 ## Not yet here
 The uncovered MC rows above, goldens, module matrix and the golden/device sections of the VR-05 report arrive with later tasks.
+
+Tokens 2.0 (T-012, ADR-UI-011): `design/tokens/design_tokens.json` holds four themes (`color.ivory`, `color.plum`, `color.clay`, `color.glow`). `make_tokens_v2.py` is the record of how the v1.1 file became v2.0 (approved values from `design/brand/themes-v3-candidate.json`, on-background roles from `design/brand/themes-v2.json`); it refuses any input that is not v1.1. After v2.0, a token change is an ADR edit of the JSON followed by `dart run tool/ui_check/ui_check.dart gen`.
