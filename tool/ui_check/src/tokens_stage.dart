@@ -314,11 +314,12 @@ StageResult runTokensStage({
         'order; found ${ids.join(', ')} (a new pair needs an ADR, AGX-05)');
   }
   final Object? surfaces = _at(tokens, 'contrast.surfaces');
-  bool surfacesOk = surfaces is Map<String, Object?> &&
-      surfaces.keys.join(',') == themeNames.join(',');
-  if (surfacesOk) {
+  bool surfacesOk = false;
+  if (surfaces is Map<String, Object?> &&
+      surfaces.keys.join(',') == themeNames.join(',')) {
+    surfacesOk = true;
     for (final String t in themeNames) {
-      final Object? l = (surfaces as Map<String, Object?>)[t];
+      final Object? l = surfaces[t];
       if (l is! List<Object?> || l.join(',') != textSurfaces[t]!.join(',')) {
         surfacesOk = false;
       }
