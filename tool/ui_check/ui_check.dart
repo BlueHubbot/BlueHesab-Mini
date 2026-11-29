@@ -1,27 +1,34 @@
 // ui_check: the machine checks of the UI constitution (VR-01).
 //
-// Implemented stage (T-003): `tokens` (VT-01…VT-06, MC-02, TK-08, AX-02)
-// with the MVP profile and manifest (ADR-UI-009). Other stages (MC rules,
-// goldens, module matrix) arrive with later tasks.
+// Implemented stages: `tokens` (T-003: VT-01…VT-06, MC-02, TK-08, AX-02)
+// with the MVP profile and manifest (ADR-UI-009), and `rules` (T-016: the
+// pattern rows of table 11-2-a and VR-03 over lib/). Goldens and the module
+// matrix arrive with later tasks.
 //
 // Usage (from the repository root):
+//   dart run tool/ui_check/ui_check.dart [--profile=mvp|full]  # all stages
 //   dart run tool/ui_check/ui_check.dart tokens [--profile=mvp|full]
+//   dart run tool/ui_check/ui_check.dart rules [--profile=mvp|full]
 //   dart run tool/ui_check/ui_check.dart gen      # rewrite the .g.dart file
-// Options: --root=<dir> (default: current directory).
+// Options: --root=<dir> (default: current directory); --report=<path>
+// (default: build/ui_check/report.md under the root). Only the command
+// without a stage argument (`all`) writes the VR-05 report file (T-038).
 // Exit codes: 0 pass, 1 findings, 64 usage error.
 
 import 'dart:io';
 
 import 'src/generator.dart';
 import 'src/manifest.dart';
+import 'src/report.dart';
+import 'src/rules_stage.dart';
 import 'src/tokens_stage.dart';
 
 /// Repository path of the token file (TK-01, AX-01).
 const String tokensPath = 'design/tokens/design_tokens.json';
 
 const String _usage =
-    'usage: dart run tool/ui_check/ui_check.dart [tokens|gen] '
-    '[--profile=mvp|full] [--root=<dir>]';
+    'usage: dart run tool/ui_check/ui_check.dart [all|tokens|rules|gen] '
+    '[--profile=mvp|full] [--root=<dir>] [--report=<path>]';
 
 void main(List<String> args) {
   exitCode = runCli(args, stdout, stderr);
@@ -29,9 +36,10 @@ void main(List<String> args) {
 
 /// Runs the tool and returns the exit code; output goes to [out] and [err].
 int runCli(List<String> args, StringSink out, StringSink err) {
-  String command = 'tokens';
+  String command = 'all';
   Profile profile = Profile.mvp;
   String root = '.';
+  String? reportPath;
   for (final String a in args) {
     if (a.startsWith('--profile=')) {
       final Profile? p = parseProfile(a.substring('--profile='.length));
@@ -40,14 +48,20 @@ int runCli(List<String> args, StringSink out, StringSink err) {
         return 64;
       }
       profile = p;
+    } else if (a.startsWith('--report=') && a.length > '--report='.length) {
+      reportPath = a.substring('--report='.length);
     } else if (a.startsWith('--root=')) {
       root = a.substring('--root='.length);
-    } else if (a == 'tokens' || a == 'gen') {
+    } else if (a == 'all' || a == 'tokens' || a == 'rules' || a == 'gen') {
       command = a;
     } else {
       err.writeln(_usage);
       return 64;
     }
+  }
+
+  if (command == 'rules') {
+    return _runRules(root, profile, out).passed ? 0 : 1;
   }
 
   final File json = File('$root/$tokensPath');
@@ -82,5 +96,36 @@ int runCli(List<String> args, StringSink out, StringSink err) {
   for (final String line in result.report) {
     out.writeln(line);
   }
+  if (command == 'all') {
+    final RulesResult rules = _runRules(root, profile, out);
+    final String path = reportPath ?? '$root/$defaultReportPath';
+    File(path)
+      ..createSync(recursive: true)
+      ..writeAsStringSync(
+          buildReport(tokens: result, rules: rules, profile: profile));
+    out.writeln('report (VR-05): ${reportPath ?? defaultReportPath}');
+    return result.passed && rules.passed ? 0 : 1;
+  }
   return result.passed ? 0 : 1;
+}
+
+/// Reads every `.dart` file under `<root>/lib` (MC-24) and runs the rules
+/// stage; returns its result.
+RulesResult _runRules(String root, Profile profile, StringSink out) {
+  final Map<String, String> files = <String, String>{};
+  final Directory lib = Directory('$root/lib');
+  if (lib.existsSync()) {
+    for (final FileSystemEntity e in lib.listSync(recursive: true)) {
+      if (e is File && e.path.endsWith('.dart')) {
+        final String rel = 'lib/'
+            '${e.path.substring(lib.path.length + 1).replaceAll('\\', '/')}';
+        files[rel] = e.readAsStringSync();
+      }
+    }
+  }
+  final RulesResult result = runRulesStage(files, profile: profile);
+  for (final String line in result.report) {
+    out.writeln(line);
+  }
+  return result;
 }

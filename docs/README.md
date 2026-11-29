@@ -28,13 +28,14 @@ Everything about BlueHesab Mini that is not code. Keep this list in sync: `pytho
 | File | What it is |
 |---|---|
 | [architecture/DECISIONS.md](architecture/DECISIONS.md) | register of decisions and owner decision log |
-| [architecture/ADR/README.md](architecture/ADR/README.md) | ADR lifecycle and index: [0001](architecture/ADR/ADR-0001-local-first-product.md), [0002](architecture/ADR/ADR-0002-cross-platform-framework.md), [0003](architecture/ADR/ADR-0003-storage-and-migrations.md), [0004](architecture/ADR/ADR-0004-ai-provider-abstraction.md), [0005](architecture/ADR/ADR-0005-sync-and-conflicts.md), [0006](architecture/ADR/ADR-0006-sync-deferred-until-data-contract.md), [0007](architecture/ADR/ADR-0007-license.md), [0008](architecture/ADR/ADR-0008-agent-workflow.md), [0009](architecture/ADR/ADR-0009-platform-scope.md), [UI-009](architecture/ADR/ADR-UI-009-mvp-profile.md), [ADR-UI-011](architecture/ADR/ADR-UI-011-themes-v2-and-rewi-identity.md), [template](architecture/ADR/ADR_TEMPLATE.md) |
+| [architecture/ADR/README.md](architecture/ADR/README.md) | ADR lifecycle and index: [0001](architecture/ADR/ADR-0001-local-first-product.md), [0002](architecture/ADR/ADR-0002-cross-platform-framework.md), [0003](architecture/ADR/ADR-0003-storage-and-migrations.md), [0004](architecture/ADR/ADR-0004-ai-provider-abstraction.md), [0005](architecture/ADR/ADR-0005-sync-and-conflicts.md), [0006](architecture/ADR/ADR-0006-sync-deferred-until-data-contract.md), [0007](architecture/ADR/ADR-0007-license.md), [0008](architecture/ADR/ADR-0008-agent-workflow.md), [0009](architecture/ADR/ADR-0009-platform-scope.md), [UI-004](architecture/ADR/ADR-UI-004-jalali-calendar.md) (proposed), [UI-009](architecture/ADR/ADR-UI-009-mvp-profile.md), [ADR-UI-011](architecture/ADR/ADR-UI-011-themes-v2-and-rewi-identity.md), [template](architecture/ADR/ADR_TEMPLATE.md) |
 | [architecture/DATA_MODEL.md](architecture/DATA_MODEL.md) | tables, money, invariants, migrations, backup contract |
 | [architecture/MODULE_CONTRACT.md](architecture/MODULE_CONTRACT.md) | module registry and boundaries |
 | [architecture/CAPTURE_PIPELINE.md](architecture/CAPTURE_PIPELINE.md) | SMS/OCR/voice capture into drafts |
 | [architecture/AI_TOOL_CONTRACT.md](architecture/AI_TOOL_CONTRACT.md) | AI provider and tool rules (v0.4) |
 | [architecture/PLATFORM_MATRIX.md](architecture/PLATFORM_MATRIX.md) | what each platform has to prove |
 | [architecture/SPIKE_PLAN.md](architecture/SPIKE_PLAN.md) | the M0 technical spike |
+| [architecture/SPIKE_REPORT.md](architecture/SPIKE_REPORT.md) | results of the M0 spike (draft) |
 | [architecture/UI_UX_CONTRACT.md](architecture/UI_UX_CONTRACT.md), [architecture/AGENT_UI_RULES.md](architecture/AGENT_UI_RULES.md) | UI summary and agent rules (the spec is normative) |
 | [DATA_GOVERNANCE.md](DATA_GOVERNANCE.md), [BACKUP_RESTORE.md](BACKUP_RESTORE.md), [SECURITY_PRIVACY_MODEL.md](SECURITY_PRIVACY_MODEL.md) | data policy, backup, security and privacy |
 | [research/OPEN_SOURCE_AUDIT.md](research/OPEN_SOURCE_AUDIT.md), [research/RESEARCH_PROTOCOL.md](research/RESEARCH_PROTOCOL.md) | dependency and license evidence, how research is recorded |
