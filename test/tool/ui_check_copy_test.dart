@@ -176,6 +176,44 @@ void main() {
       }
     });
 
+    test('KN-01 (SE-18): two distinct keys with the same identifier', () {
+      // `hmx.03-label` breaks the format too; the identifier check runs on
+      // every key first, so the clash is still reported.
+      _expectRule(
+          _run(_withKeys(
+              (Map<String, Object?> k) => k['hmx.03-label'] = 'موجودی کل')),
+          'KN-01',
+          'give the same identifier `hmx03Label`');
+      final List<String> f = identifierFindings(<CopyEntry>[
+        CopyEntry('hmx.03.label', 'x'),
+        CopyEntry('hmx-03.label', 'y'),
+      ]);
+      expect(f.single, contains('`hmx.03.label` and `hmx-03.label`'));
+    });
+
+    test('KN-01 (SE-18): identifier is not a valid Dart identifier', () {
+      for (final String key in <String>['03.x', '-', 'if', 'hmx.03.a_b']) {
+        final List<String> f =
+            identifierFindings(<CopyEntry>[CopyEntry(key, 'x')]);
+        expect(f.single, contains('is not a valid Dart identifier'),
+            reason: key);
+      }
+      _expectRule(
+          _run(_withKeys((Map<String, Object?> k) => k['03.x'] = 'x')),
+          'KN-01',
+          'identifier `03X` is not a valid Dart identifier');
+    });
+
+    test('KN-01 (SE-18): every repository key gives a distinct valid '
+        'identifier', () {
+      final CopySource s = parseCopySource(_sourceBytes(), <String>[])!;
+      expect(identifierFindings(s.entries), isEmpty);
+      final Set<String> ids =
+          s.entries.map((CopyEntry e) => e.identifier).toSet();
+      expect(ids.length, s.entries.length);
+      expect(identifierOf('hmx.03.moreCurrencies'), 'hmx03MoreCurrencies');
+    });
+
     test('spec rows: only the last cell counts', () {
       final Map<String, List<String>> rows = parseSpecRows(
           '| HMX-99 | جا با «الف» | «ب»؛ «پ» |\n| not a row |\n');

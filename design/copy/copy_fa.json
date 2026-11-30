@@ -6,7 +6,7 @@
     "families": [
       "HMX"
     ],
-    "rules": "KN-01…KN-06, TN-12; identifiers: lowerCamelCase of the key (interim, ESC-011)",
+    "rules": "KN-01…KN-06, TN-12; identifiers: lowerCamelCase of the key (SE-18, ADVISOR_REPLY-011)",
     "generated": "lib/design/copy/copy_catalog.g.dart",
     "task": "T-050"
   },

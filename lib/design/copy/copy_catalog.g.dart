@@ -4,8 +4,9 @@
 // Persian copy catalog v0 (section 9, tables 9-4; KN-01…KN-06).
 // Every text equals a quoted text of its row in
 // docs/design/ui-spec/09-tone-and-copy.md (TN-12).
-// Identifiers are the lowerCamelCase of the KN-01 key (interim
-// rule, ESC-011).
+// Identifiers are the lowerCamelCase of the KN-01 key by `camel()`
+// of tool/ui_check/src/generator.dart (KN-01 mapping:
+// docs/design/SPEC_ERRATA.md SE-18).
 
 /// Texts of the Persian catalog, one member per KN-01 key (CM-10).
 abstract final class CopyFa {
