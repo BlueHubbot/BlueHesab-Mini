@@ -3,7 +3,6 @@
 
 import 'dart:convert';
 import 'dart:io';
-import 'dart:ui' show FontFeature;
 
 import 'package:bluehesab_mini/design/text/app_text.dart';
 import 'package:bluehesab_mini/design/tokens/design_tokens.g.dart';
@@ -54,7 +53,7 @@ void main() {
   });
 
   test('tabular style adds only tabular figures (NM-04)', () {
-    final TokenTextRole r = DesignTokens.textBody;
+    const TokenTextRole r = DesignTokens.textBody;
     expect(r.tabularStyle.fontFeatures,
         const <FontFeature>[FontFeature.tabularFigures()]);
     expect(r.tabularStyle.copyWith(fontFeatures: <FontFeature>[]).fontSize,
