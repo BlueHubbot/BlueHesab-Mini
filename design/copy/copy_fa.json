@@ -1,0 +1,39 @@
+{
+  "meta": {
+    "language": "fa",
+    "reference": true,
+    "spec": "docs/design/ui-spec/09-tone-and-copy.md",
+    "families": [
+      "HMX"
+    ],
+    "rules": "KN-01…KN-06, TN-12; identifiers: lowerCamelCase of the key (interim, ESC-011)",
+    "generated": "lib/design/copy/copy_catalog.g.dart",
+    "task": "T-050"
+  },
+  "keys": {
+    "hmx.01.budget": "برای دیدن وضعیت امروز، یک بودجه اضافه کنید.",
+    "hmx.02.title": "امروز",
+    "hmx.02.customize": "سفارشی‌سازی خانه",
+    "hmx.03.label": "موجودی کل",
+    "hmx.03.labelByCurrency": "موجودی کل به تفکیک ارز",
+    "hmx.03.monthIncome": "درآمد این ماه",
+    "hmx.03.monthExpense": "هزینه‌ی این ماه",
+    "hmx.03.moreCurrencies": "+{n} ارز دیگر",
+    "hmx.04.empty": "برای دیدن موجودی، اولین حساب خود را بسازید.",
+    "hmx.04.createAccount": "ساخت حساب",
+    "hmx.05": "آخرین قیمت: {time}",
+    "hmx.06.upcomingTitle": "رویدادهای نزدیک",
+    "hmx.06.monthSpendingTitle": "هزینه‌ی این ماه",
+    "hmx.06.habitsTodayTitle": "عادت‌های امروز",
+    "hmx.06.marketWatchTitle": "بازارها",
+    "hmx.06.carRemindersTitle": "یادآورهای خودرو",
+    "hmx.06.upcomingEmpty": "رویداد نزدیکی ندارید.",
+    "hmx.06.monthSpendingEmpty": "هنوز هزینه‌ای ثبت نکرده‌اید.",
+    "hmx.06.habitsTodayEmpty": "هنوز عادتی ندارید.",
+    "hmx.06.marketWatchEmpty": "موردی را پیگیری نمی‌کنید.",
+    "hmx.06.carRemindersEmpty": "یادآوری برای خودرو ندارید.",
+    "hmx.07": "یادآور فعالی ندارید.",
+    "hmx.08.less": "{n}٪ کمتر از {month}",
+    "hmx.08.more": "{n}٪ بیشتر از {month}"
+  }
+}
