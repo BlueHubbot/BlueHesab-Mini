@@ -10,13 +10,17 @@
 //   dart run tool/ui_check/ui_check.dart tokens [--profile=mvp|full]
 //   dart run tool/ui_check/ui_check.dart rules [--profile=mvp|full]
 //   dart run tool/ui_check/ui_check.dart gen      # rewrite the .g.dart file
+//   dart run tool/ui_check/ui_check.dart copy     # copy catalog (T-050)
+//   dart run tool/ui_check/ui_check.dart copy-gen # rewrite the catalog file
 // Options: --root=<dir> (default: current directory); --report=<path>
 // (default: build/ui_check/report.md under the root). Only the command
 // without a stage argument (`all`) writes the VR-05 report file (T-038).
 // Exit codes: 0 pass, 1 findings, 64 usage error.
 
+import 'dart:convert';
 import 'dart:io';
 
+import 'src/copy_stage.dart';
 import 'src/generator.dart';
 import 'src/manifest.dart';
 import 'src/report.dart';
@@ -27,7 +31,7 @@ import 'src/tokens_stage.dart';
 const String tokensPath = 'design/tokens/design_tokens.json';
 
 const String _usage =
-    'usage: dart run tool/ui_check/ui_check.dart [all|tokens|rules|gen] '
+    'usage: dart run tool/ui_check/ui_check.dart [all|tokens|rules|gen|copy|copy-gen] '
     '[--profile=mvp|full] [--root=<dir>] [--report=<path>]';
 
 void main(List<String> args) {
@@ -52,7 +56,12 @@ int runCli(List<String> args, StringSink out, StringSink err) {
       reportPath = a.substring('--report='.length);
     } else if (a.startsWith('--root=')) {
       root = a.substring('--root='.length);
-    } else if (a == 'all' || a == 'tokens' || a == 'rules' || a == 'gen') {
+    } else if (a == 'all' ||
+        a == 'tokens' ||
+        a == 'rules' ||
+        a == 'gen' ||
+        a == 'copy' ||
+        a == 'copy-gen') {
       command = a;
     } else {
       err.writeln(_usage);
@@ -62,6 +71,9 @@ int runCli(List<String> args, StringSink out, StringSink err) {
 
   if (command == 'rules') {
     return _runRules(root, profile, out).passed ? 0 : 1;
+  }
+  if (command == 'copy' || command == 'copy-gen') {
+    return _runCopy(root, write: command == 'copy-gen', out: out, err: err);
   }
 
   final File json = File('$root/$tokensPath');
@@ -128,4 +140,46 @@ RulesResult _runRules(String root, Profile profile, StringSink out) {
     out.writeln(line);
   }
   return result;
+}
+
+/// The `copy` stage (T-050) or, with [write], the `copy-gen` command.
+int _runCopy(
+  String root, {
+  required bool write,
+  required StringSink out,
+  required StringSink err,
+}) {
+  List<int>? read(String path) {
+    final File f = File('$root/$path');
+    return f.existsSync() ? f.readAsBytesSync() : null;
+  }
+
+  final List<int>? source = read(copySourcePath);
+  if (write) {
+    final List<String> findings = <String>[];
+    final CopySource? parsed =
+        source == null ? null : parseCopySource(source, findings);
+    if (parsed == null || findings.isNotEmpty) {
+      for (final String f in findings) {
+        err.writeln(f);
+      }
+      err.writeln('copy-gen refused: $copySourcePath is missing or invalid');
+      return 1;
+    }
+    File('$root/$copyGeneratedPath')
+      ..createSync(recursive: true)
+      ..writeAsStringSync(generateCopyCatalog(parsed.entries));
+    out.writeln('wrote $copyGeneratedPath');
+    return 0;
+  }
+  final List<int>? spec = read(copySpecPath);
+  final CopyResult result = runCopyStage(
+    sourceBytes: source,
+    specText: spec == null ? null : utf8.decode(spec),
+    generatedBytes: read(copyGeneratedPath),
+  );
+  for (final String line in result.report) {
+    out.writeln(line);
+  }
+  return result.passed ? 0 : 1;
 }

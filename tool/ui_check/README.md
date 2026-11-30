@@ -1,6 +1,6 @@
 # tool/ui_check — machine checks of the UI constitution
 
-**Owner:** Product/Contracts (Agent 1, AGR-01) · **Tasks:** T-003 (tokens), T-016 (rules), T-038 (VR-05 report) · **Rules:** VR-01, VR-03, VR-05, VT-01…VT-06, MC-01…MC-17, MC-23, MC-24, TK-08, AX-02, ADR-UI-009.
+**Owner:** Product/Contracts (Agent 1, AGR-01) · **Tasks:** T-003 (tokens), T-016 (rules), T-038 (VR-05 report), T-050 (copy catalog v0) · **Rules:** VR-01, VR-03, VR-05, VT-01…VT-06, MC-01…MC-17, MC-21 (partial), MC-23, MC-24, KN-01…KN-06, TN-12, TK-08, AX-02, ADR-UI-009.
 
 ## Commands (run from the repository root)
 ```
@@ -10,6 +10,8 @@ dart run tool/ui_check/ui_check.dart rules                  # MC rows over lib/ 
 dart run tool/ui_check/ui_check.dart tokens                 # MVP profile (default)
 dart run tool/ui_check/ui_check.dart tokens --profile=full  # fails while the manifest exempts anything
 dart run tool/ui_check/ui_check.dart gen                    # rewrite lib/design/tokens/design_tokens.g.dart
+dart run tool/ui_check/ui_check.dart copy                   # copy catalog v0 (T-050)
+dart run tool/ui_check/ui_check.dart copy-gen               # rewrite lib/design/copy/copy_catalog.g.dart
 ```
 Exit codes: 0 pass, 1 findings, 64 usage error. Output is deterministic (VR-07 ث).
 
@@ -61,12 +63,26 @@ Known result on `main`: after SE-14 (ESC-003 → ADVISOR_REPLY-003) amended the 
 
 Fixtures (MC-23): `fixtures/<id>.bad.dart.txt` and `<id>.good.dart.txt` per covered row; the first line `// fixture-path: lib/…` is the path the rule sees (`.txt`, so `flutter analyze` skips them).
 
+## What the `copy` stage checks (T-050)
+Source `design/copy/copy_fa.json` (one KN-01 key per «…» text, KN-02 Latin parameter names, `meta.families` = families covered; v0: `HMX`). Generated `lib/design/copy/copy_catalog.g.dart`: class `CopyFa`, a `static const String` per key or a `static String` function with `required String` KN-02 parameters; identifier = lowerCamelCase of the key (interim, ESC-011).
+
+| Rule | Check |
+|---|---|
+| KN-01 | key `<family>.<NN>[.<suffix>]`; family listed; a key without suffix only for a one-text row; identifiers unique (cannot clash while the format holds; kept as a guard) |
+| KN-02 | every `{p}` is one of `title, name, amount, from, to, time, month, n, m` |
+| TN-12 الف | the text, parameters mapped to their Persian names, is one «…» text of the last cell of its row in `09-tone-and-copy.md` |
+| TN-12 ب (subset) | no «!», «...», Arabic ي/ك, Latin or Arabic-Indic digits, space before ، ؛ ؟ . !, emoji, WR-01 sample words without ZWNJ |
+| MC-21 (partial) | every «…» text of a listed family's row has a key; the generated file equals a fresh generation |
+
+Not yet: key and row consumers (MC-21 rest; first consumer is the Home page), TN-12 پ/ت/ج/چ, other languages (KN-05). The stage runs through `test/tool/ui_check_copy_test.dart` in `flutter test`; the `all` command and the VR-05 report do not include it, so MC-21 stays `UNCOVERED` there.
+
 ## Files
 - `ui_check.dart` — command line.
 - `src/tokens_stage.dart` — the stage as a pure function over bytes (tests feed broken fixtures).
 - `src/token_registry.dart` — table A-2-a and the contrast groups; `test/tool/ui_check_spec_sync_test.dart` keeps it equal to the spec.
 - `src/generator.dart` — the generator of `design_tokens.g.dart`.
 - `src/manifest.dart` — manifest and catalogues (table 7-0, table 5-1, QT-01).
+- `src/copy_stage.dart` — the `copy` stage and the generator of `copy_catalog.g.dart` (T-050).
 - `src/contrast.dart`, `src/sha256.dart` — WCAG ratio and SHA-256 (no dependency, CB-9).
 - `src/rules_stage.dart`, `src/dart_lexer.dart` — the `rules` stage and its lexer (T-016).
 - `src/report.dart` — the VR-05 report (T-038).
