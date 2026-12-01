@@ -6,8 +6,10 @@
 //
 // Checks (each finding names its rule):
 // - KN-01 key format `<family>.<NN>[.<suffix>]`, family listed in
-//   `meta.families`, no two keys with the same identifier, a key without
-//   suffix only for a row with one text;
+//   `meta.families`, a key without suffix only for a row with one text;
+// - KN-01 identifier rule (SE-18, ADVISOR_REPLY-011): every key gives a
+//   valid Dart identifier and no two keys give the same one; checked on
+//   every key, before the format check;
 // - KN-02 parameters are the Latin names of the KN-02 list;
 // - TN-12 الف: the text, with parameters mapped back to their Persian names,
 //   is one «…» text of the row with the same ID in table 9-4;
@@ -65,6 +67,46 @@ final RegExp _quoted = RegExp('«([^»]*)»');
 final RegExp _rowId = RegExp(r'^[A-Z]+-\d{2}$');
 final RegExp _badDigits = RegExp('[0-9\u0660-\u0669]');
 final RegExp _spaceBeforePunct = RegExp('\\s[\u060C\u061B\u061F.!]');
+final RegExp _lowerCamelIdentifier = RegExp(r'^[a-z][A-Za-z0-9]*$');
+
+/// Dart reserved words; none may be a generated identifier.
+const Set<String> _reservedWords = <String>{
+  'assert', 'break', 'case', 'catch', 'class', 'const', 'continue',
+  'default', 'do', 'else', 'enum', 'extends', 'false', 'final', 'finally',
+  'for', 'if', 'in', 'is', 'new', 'null', 'rethrow', 'return', 'super',
+  'switch', 'this', 'throw', 'true', 'try', 'var', 'void', 'while', 'with',
+};
+
+/// KN-01 key to its Dart identifier (SE-18): the lowerCamelCase of the key
+/// by the token generator's `camel()`; empty when the key has no part.
+String identifierOf(String key) =>
+    key.split(RegExp(r'[-.]')).every((String p) => p.isEmpty)
+        ? ''
+        : camel(key);
+
+/// KN-01 identifier findings (SE-18, ADVISOR_REPLY-011 Action 2): an
+/// identifier that is not a valid lowerCamelCase Dart identifier, and two
+/// distinct keys that give the same identifier.
+List<String> identifierFindings(List<CopyEntry> entries) {
+  final List<String> out = <String>[];
+  final Map<String, String> seen = <String, String>{};
+  for (final CopyEntry e in entries) {
+    final String id = e.identifier;
+    if (!_lowerCamelIdentifier.hasMatch(id) || _reservedWords.contains(id)) {
+      out.add('KN-01 key `${e.key}`: identifier `$id` is not a valid Dart '
+          'identifier (SE-18)');
+      continue;
+    }
+    final String? clash = seen[id];
+    if (clash != null) {
+      out.add('KN-01 keys `$clash` and `${e.key}` give the same identifier '
+          '`$id` (SE-18)');
+    } else {
+      seen[id] = e.key;
+    }
+  }
+  return out;
+}
 
 /// One key of the catalog.
 class CopyEntry {
@@ -88,8 +130,8 @@ class CopyEntry {
   /// True when the key has a semantic suffix.
   bool get hasSuffix => key.split('.').length == 3;
 
-  /// Dart identifier (interim rule, ESC-011).
-  String get identifier => camel(key);
+  /// Dart identifier (KN-01 mapping, SE-18).
+  String get identifier => identifierOf(key);
 
   /// Parameters in order of first appearance.
   List<String> get params {
@@ -255,8 +297,9 @@ String generateCopyCatalog(List<CopyEntry> entries) {
     ..writeln('// Persian copy catalog v0 (section 9, tables 9-4; KN-01…KN-06).')
     ..writeln('// Every text equals a quoted text of its row in')
     ..writeln('// $copySpecPath (TN-12).')
-    ..writeln('// Identifiers are the lowerCamelCase of the KN-01 key (interim')
-    ..writeln('// rule, ESC-011).')
+    ..writeln('// Identifiers are the lowerCamelCase of the KN-01 key by `camel()`')
+    ..writeln('// of tool/ui_check/src/generator.dart (KN-01 mapping:')
+    ..writeln('// docs/design/SPEC_ERRATA.md SE-18).')
     ..writeln()
     ..writeln('/// Texts of the Persian catalog, one member per KN-01 key (CM-10).')
     ..writeln('abstract final class CopyFa {');
@@ -304,8 +347,8 @@ CopyResult runCopyStage({
   }
 
   final Map<String, List<String>> rows = parseSpecRows(specText);
-  final Map<String, String> identifiers = <String, String>{};
   final Set<String> covered = <String>{};
+  findings.addAll(identifierFindings(source.entries));
 
   for (final CopyEntry e in source.entries) {
     if (!_keyFormat.hasMatch(e.key)) {
@@ -317,12 +360,6 @@ CopyResult runCopyStage({
           '`meta.families`');
       continue;
     }
-    final String? clash = identifiers[e.identifier];
-    if (clash != null) {
-      findings.add('KN-01 keys `$clash` and `${e.key}` give the same '
-          'identifier `${e.identifier}`');
-    }
-    identifiers[e.identifier] = e.key;
     for (final String p in e.params) {
       if (!paramNamesFa.containsKey(p)) {
         findings.add('KN-02 key `${e.key}`: parameter `{$p}` is not a KN-02 '

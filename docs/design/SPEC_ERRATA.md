@@ -1,6 +1,6 @@
 # Spec Errata — known gaps in the UI constitution (v1)
 
-**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
+**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
 
 ## خلاصه‌ی فارسی
 - در بازبینی نهایی، **۱۲ مورد** در متن قانون اساسی UI پیدا شد: **۱۰ مورد نیازمند اصلاح یا ثبت** (SE-01…06، 08، 09، 11، 12) و **۲ مورد اطلاعاتی** (SE-07، SE-10). هیچ‌کدام مانع شروع spike نیست؛ سه مورد با اهمیت متوسط (SE-04، SE-08، SE-09) و یک مورد کم‌اهمیت که از اولین اجرای برنامه دیده می‌شود (SE-12) پیش از کار QuickAdd/خانه/fixtureها باید بسته شوند.
@@ -33,6 +33,7 @@
 | SE-15 | contradiction | low | 11 · table 11-2-a MC-17 ↔ 10 · DS-02; 10 · DS-06 (wording) | before Persian fixture text goes into `lib/fixtures/` (ADVISOR_REPLY-006 Action 3) | CLOSED (spec amended in the T-023 PR; ESC-006 → ADVISOR_REPLY-006) |
 | SE-16 | gap | low | 10 · table 10-2-ت W-09 (charts 2–4), W-12 | before the first chart or `ResponsiveList` golden that uses them (M2) | CLOSED (spec amended in T-029; fixture in T-028, PR #42) |
 | SE-17 | contradiction | low | 04 · MX-08 ↔ 04 · RM-02, MX-02, table 4-3; 11 · AC-06 | the first widget slice of a «محو» or «همان» row | CLOSED (spec amended in T-041; ESC-009 → ADVISOR_REPLY-009) |
+| SE-18 | gap | low | 09 · KN-01 ↔ 12 · table 12-1-a (ADR-UI-007, not written) | when ADR-UI-007 is drafted | OPEN (interim rule in force since T-050/T-051; ESC-011 → ADVISOR_REPLY-011) |
 
 Line numbers are those of the files at the date above; search the quoted text if a file has moved.
 
@@ -136,6 +137,11 @@ Line numbers are those of the files at the date above; search the quoted text if
 - **Clay background exception:** on Clay, `background` is not a text surface for any VTG group; VTG-01 on it is `on_bg_text` ≥ 4.5 and `on_bg_text2` ≥ 3 (large text only). Reason: ADR-UI-011 "Consequences"; no colour can reach 4.5:1 on both the mid-tone background and the cream surfaces. Clay therefore runs 87 VTG-01…09 pairs instead of 105. VT-03's fixed count (210 for two themes) is replaced by the per-theme counts in the candidate table when tokens v2 land (Action 5).
 - **Landed (T-012, ADVISOR_REPLY-002 Action 5, 2026-11-29):** `design/tokens/design_tokens.json` 2.0 has the four themes with 49 roles each (`primary-text`, `on-background-text`, `on-background-text-secondary` added; the two on-background roles come from `on_bg_text`/`on_bg_text2` of `themes-v2.json` and run on `background` in every theme, the secondary one at 3:1 for large text only). Table A-2-a, block A-3, table A-4-a, AX-02, AX-05, AX-06, AX-08 and VT-03 are amended (AG-02); VT-03 counts per theme (Ivory, Plum, Glow 107; Clay 87; 408 in all). Not yet amended: the light/dark hex columns of tables 2-2…2-4 and table 2-8 in `02-tokens.md` (a note at the top of §2 points to appendix A).
 - **Interim rule:** `design/tokens/design_tokens.json` 2.0 (and appendix A-3/A-4) binds code and design; wherever `02-tokens.md` tables 2-2…2-8 still show v1.1 light/dark values, the 2.0 file wins. On the Clay background only `on-background-text` carries small text (ADR-UI-011 "Consequences"). Close this erratum when §2-2…2-8 are rewritten per theme (Product/Contracts, follow-up packet).
+
+### SE-18 · KN-01 leaves the key → code identifier mapping to ADR-UI-007, which is not written
+- **Evidence:** KN-01 (`09-tone-and-copy.md`) says the mapping of a logical key (`hmx.03.moreCurrencies`) to the identifier of the code generator «is defined once and follows ADR-UI-007». ADR-UI-007 (table 12-1-a, `12-risks-and-adrs.md`) has no file in `docs/architecture/ADR/`. Found by T-050 (copy catalog v0), raised as ESC-011, decided by ADVISOR_REPLY-011 (D2, Decision A).
+- **Proposed text:** when ADR-UI-007 is drafted it records: «identifier = lowerCamelCase of the key by `camel()` of `tool/ui_check/src/generator.dart` (the same function as the token identifiers); the copy stage fails when two keys give the same identifier or an identifier is not a valid Dart identifier». The same ADR records the ESC-010 decision (type-role text styles are generated into `design_tokens.g.dart`, ADVISOR_REPLY-010) and names the MC-03 ThemeData file.
+- **Interim rule:** generated identifier = lowerCamelCase of the KN-01 key via `camel()` in `tool/ui_check/src/generator.dart` (`hmx.03.moreCurrencies` → `CopyFa.hmx03MoreCurrencies`); consumers read only the typed accessor, never the key string (KN-06). `ui_check copy` enforces uniqueness and validity (`identifierFindings`, T-051). Close this erratum when ADR-UI-007 records the rule.
 
 ## Closing checklist (per erratum)
 1. Request recorded (AGX-01) and answered (AG-16); 2. the spec text amended in a PR that names the erratum ID; 3. `docs_check --strict` and the self-test pass; 4. tokens untouched or their checksum regenerated through an ADR (AX-02); 5. this table row set to `CLOSED` with the PR link; 6. interim rule deleted.

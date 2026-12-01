@@ -2,9 +2,10 @@
 // Source: design/tokens/design_tokens.json, tokens-version 2.0.
 // Regenerate: dart run tool/ui_check/ui_check.dart gen
 
-import 'dart:ui' show Color, FontWeight;
+import 'dart:ui' show Color, FontFeature, FontWeight;
 
 import 'package:flutter/animation.dart' show Cubic;
+import 'package:flutter/painting.dart' show TextStyle;
 
 /// Colours of one theme (appendix A, AXT-02 and AXT-03).
 final class TokenColors {
@@ -219,6 +220,22 @@ final class TokenTextRole {
   final double size;
   final FontWeight weight;
   final double line;
+
+  /// Text style of this role (TY-02, MC-07; ADVISOR_REPLY-010): size,
+  /// weight, line height and letter spacing. No colour (applied at use
+  /// from `context.colors`, MC-03) and no font family (set once in
+  /// ThemeData, not here).
+  TextStyle get style => TextStyle(
+        fontSize: size,
+        fontWeight: weight,
+        height: line / size,
+        letterSpacing: DesignTokens.letterSpacing,
+      );
+
+  /// [style] with tabular figures, for amounts and numbers (NM-04).
+  TextStyle get tabularStyle => style.copyWith(
+        fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+      );
 }
 
 /// A layout class of table 2-5 (AXT-11).
