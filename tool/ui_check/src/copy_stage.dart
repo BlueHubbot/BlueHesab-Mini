@@ -44,6 +44,7 @@ const Map<String, String> paramNamesFa = <String, String>{
   'to': 'مقصد',
   'time': 'زمان',
   'month': 'ماه',
+  'date': 'تاریخ',
   'n': 'n',
   'm': 'm',
 };

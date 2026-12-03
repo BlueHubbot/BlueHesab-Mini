@@ -64,7 +64,7 @@ Known result on `main`: after SE-14 (ESC-003 → ADVISOR_REPLY-003) amended the 
 Fixtures (MC-23): `fixtures/<id>.bad.dart.txt` and `<id>.good.dart.txt` per covered row; the first line `// fixture-path: lib/…` is the path the rule sees (`.txt`, so `flutter analyze` skips them).
 
 ## What the `copy` stage checks (T-050)
-Source `design/copy/copy_fa.json` (one KN-01 key per «…» text, KN-02 Latin parameter names, `meta.families` = families covered; v0: `HMX`). Generated `lib/design/copy/copy_catalog.g.dart`: class `CopyFa`, a `static const String` per key or a `static String` function with `required String` KN-02 parameters; identifier = lowerCamelCase of the key by `camel()` of `src/generator.dart` (KN-01 mapping, `docs/design/SPEC_ERRATA.md` SE-18; ADVISOR_REPLY-011).
+Source `design/copy/copy_fa.json` (one KN-01 key per «…» text, KN-02 Latin parameter names, `meta.families` = families covered; v0: `HMX`, `FMX` (T-054, SE-19); KN-02 `date` ← `{تاریخ}`). Generated `lib/design/copy/copy_catalog.g.dart`: class `CopyFa`, a `static const String` per key or a `static String` function with `required String` KN-02 parameters; identifier = lowerCamelCase of the key by `camel()` of `src/generator.dart` (KN-01 mapping, `docs/design/SPEC_ERRATA.md` SE-18; ADVISOR_REPLY-011).
 
 | Rule | Check |
 |---|---|

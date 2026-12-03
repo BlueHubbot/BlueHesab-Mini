@@ -51,14 +51,15 @@ void _expectRule(CopyResult r, String rule, String needle) {
 }
 
 void main() {
-  test('the repository catalog passes: 24 HMX keys, generated file fresh', () {
+  test('the repository catalog passes: 70 keys (24 HMX, 46 FMX), '
+      'generated file fresh', () {
     final CopyResult r = runCopyStage(
       sourceBytes: _sourceBytes(),
       specText: _spec(),
       generatedBytes: File(copyGeneratedPath).readAsBytesSync(),
     );
     expect(r.findings, isEmpty, reason: r.report.join('\n'));
-    expect(r.keyCount, 24);
+    expect(r.keyCount, 70);
   });
 
   test('cli: `copy` exits 0 on the repository', () {
@@ -73,6 +74,9 @@ void main() {
     final String a = generateCopyCatalog(s.entries);
     expect(generateCopyCatalog(s.entries), a);
     expect(a, contains('static String hmx03MoreCurrencies({required String n})'));
+    // KN-02 `{تاریخ}` ← `date` (T-054, SE-19).
+    expect(a,
+        contains('static String fmx07({required String date, required String time})'));
     expect(
         a,
         contains('static String hmx08Less('
