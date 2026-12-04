@@ -85,6 +85,20 @@ String formatPercentTenths(int tenths, {required DigitSet digits}) {
   return out.toString();
 }
 
+/// The sign that starts a negative number: U+200E then U+2212 (3-7).
+/// Shared with the word-bearing formatters (T-055).
+String negativeNumberSign() => _negativeSign();
+
+/// [whole] (≥ 0) grouped in threes, then the decimal sign of [digits] and
+/// [tenth] unless it is zero (NM-02, NM-03). Shared with T-055.
+String formatWholeAndTenth(BigInt whole, BigInt tenth, DigitSet digits) =>
+    _withTenth(whole, tenth, digits);
+
+/// The ASCII digits of [ascii] written in [digits] (NM-01); other
+/// characters are kept. Shared with T-055 (date and time strings).
+String localizeDigits(String ascii, DigitSet digits) =>
+    _digitText(ascii, digits);
+
 /// U+200E then U+2212.
 String _negativeSign() => String.fromCharCodes(const <int>[_lrm, _minus]);
 
