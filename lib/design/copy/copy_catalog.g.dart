@@ -81,4 +81,142 @@ abstract final class CopyFa {
 
   /// HMX-08 · `hmx.08.more`
   static String hmx08More({required String n, required String month}) => '${n}٪ بیشتر از ${month}';
+
+  /// FMX-01 · `fmx.01.farvardin`
+  static const String fmx01Farvardin = 'فروردین';
+
+  /// FMX-01 · `fmx.01.ordibehesht`
+  static const String fmx01Ordibehesht = 'اردیبهشت';
+
+  /// FMX-01 · `fmx.01.khordad`
+  static const String fmx01Khordad = 'خرداد';
+
+  /// FMX-01 · `fmx.01.tir`
+  static const String fmx01Tir = 'تیر';
+
+  /// FMX-01 · `fmx.01.mordad`
+  static const String fmx01Mordad = 'مرداد';
+
+  /// FMX-01 · `fmx.01.shahrivar`
+  static const String fmx01Shahrivar = 'شهریور';
+
+  /// FMX-01 · `fmx.01.mehr`
+  static const String fmx01Mehr = 'مهر';
+
+  /// FMX-01 · `fmx.01.aban`
+  static const String fmx01Aban = 'آبان';
+
+  /// FMX-01 · `fmx.01.azar`
+  static const String fmx01Azar = 'آذر';
+
+  /// FMX-01 · `fmx.01.dey`
+  static const String fmx01Dey = 'دی';
+
+  /// FMX-01 · `fmx.01.bahman`
+  static const String fmx01Bahman = 'بهمن';
+
+  /// FMX-01 · `fmx.01.esfand`
+  static const String fmx01Esfand = 'اسفند';
+
+  /// FMX-02 · `fmx.02.saturday`
+  static const String fmx02Saturday = 'شنبه';
+
+  /// FMX-02 · `fmx.02.sunday`
+  static const String fmx02Sunday = 'یکشنبه';
+
+  /// FMX-02 · `fmx.02.monday`
+  static const String fmx02Monday = 'دوشنبه';
+
+  /// FMX-02 · `fmx.02.tuesday`
+  static const String fmx02Tuesday = 'سه‌شنبه';
+
+  /// FMX-02 · `fmx.02.wednesday`
+  static const String fmx02Wednesday = 'چهارشنبه';
+
+  /// FMX-02 · `fmx.02.thursday`
+  static const String fmx02Thursday = 'پنجشنبه';
+
+  /// FMX-02 · `fmx.02.friday`
+  static const String fmx02Friday = 'جمعه';
+
+  /// FMX-03 · `fmx.03.january`
+  static const String fmx03January = 'ژانویه';
+
+  /// FMX-03 · `fmx.03.february`
+  static const String fmx03February = 'فوریه';
+
+  /// FMX-03 · `fmx.03.march`
+  static const String fmx03March = 'مارس';
+
+  /// FMX-03 · `fmx.03.april`
+  static const String fmx03April = 'آوریل';
+
+  /// FMX-03 · `fmx.03.may`
+  static const String fmx03May = 'مه';
+
+  /// FMX-03 · `fmx.03.june`
+  static const String fmx03June = 'ژوئن';
+
+  /// FMX-03 · `fmx.03.july`
+  static const String fmx03July = 'ژوئیه';
+
+  /// FMX-03 · `fmx.03.august`
+  static const String fmx03August = 'اوت';
+
+  /// FMX-03 · `fmx.03.september`
+  static const String fmx03September = 'سپتامبر';
+
+  /// FMX-03 · `fmx.03.october`
+  static const String fmx03October = 'اکتبر';
+
+  /// FMX-03 · `fmx.03.november`
+  static const String fmx03November = 'نوامبر';
+
+  /// FMX-03 · `fmx.03.december`
+  static const String fmx03December = 'دسامبر';
+
+  /// FMX-04 · `fmx.04.rial`
+  static const String fmx04Rial = 'ریال';
+
+  /// FMX-04 · `fmx.04.toman`
+  static const String fmx04Toman = 'تومان';
+
+  /// FMX-04 · `fmx.04.dollar`
+  static const String fmx04Dollar = 'دلار';
+
+  /// FMX-04 · `fmx.04.euro`
+  static const String fmx04Euro = 'یورو';
+
+  /// FMX-04 · `fmx.04.pound`
+  static const String fmx04Pound = 'پوند';
+
+  /// FMX-04 · `fmx.04.dirham`
+  static const String fmx04Dirham = 'درهم';
+
+  /// FMX-04 · `fmx.04.lira`
+  static const String fmx04Lira = 'لیر';
+
+  /// FMX-05 · `fmx.05.thousand`
+  static const String fmx05Thousand = 'هزار';
+
+  /// FMX-05 · `fmx.05.million`
+  static const String fmx05Million = 'میلیون';
+
+  /// FMX-05 · `fmx.05.billion`
+  static const String fmx05Billion = 'میلیارد';
+
+  /// FMX-06 · `fmx.06.today`
+  static const String fmx06Today = 'امروز';
+
+  /// FMX-06 · `fmx.06.yesterday`
+  static const String fmx06Yesterday = 'دیروز';
+
+  /// FMX-06 · `fmx.06.tomorrow`
+  static const String fmx06Tomorrow = 'فردا';
+
+  /// FMX-07 · `fmx.07`
+  static String fmx07({required String date, required String time}) => '${date} ساعت ${time}';
+
+  /// FMX-08 · `fmx.08`
+  static String fmx08({required String amount}) => 'منفی ${amount}';
 }

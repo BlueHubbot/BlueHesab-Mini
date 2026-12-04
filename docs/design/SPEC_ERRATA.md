@@ -1,6 +1,6 @@
 # Spec Errata — known gaps in the UI constitution (v1)
 
-**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
+**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18, SE-19 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
 
 ## خلاصه‌ی فارسی
 - در بازبینی نهایی، **۱۲ مورد** در متن قانون اساسی UI پیدا شد: **۱۰ مورد نیازمند اصلاح یا ثبت** (SE-01…06، 08، 09، 11، 12) و **۲ مورد اطلاعاتی** (SE-07، SE-10). هیچ‌کدام مانع شروع spike نیست؛ سه مورد با اهمیت متوسط (SE-04، SE-08، SE-09) و یک مورد کم‌اهمیت که از اولین اجرای برنامه دیده می‌شود (SE-12) پیش از کار QuickAdd/خانه/fixtureها باید بسته شوند.
@@ -34,6 +34,7 @@
 | SE-16 | gap | low | 10 · table 10-2-ت W-09 (charts 2–4), W-12 | before the first chart or `ResponsiveList` golden that uses them (M2) | CLOSED (spec amended in T-029; fixture in T-028, PR #42) |
 | SE-17 | contradiction | low | 04 · MX-08 ↔ 04 · RM-02, MX-02, table 4-3; 11 · AC-06 | the first widget slice of a «محو» or «همان» row | CLOSED (spec amended in T-041; ESC-009 → ADVISOR_REPLY-009) |
 | SE-18 | gap | low | 09 · KN-01 ↔ 12 · table 12-1-a (ADR-UI-007, not written) | when ADR-UI-007 is drafted | OPEN (interim rule in force since T-050/T-051; ESC-011 → ADVISOR_REPLY-011) |
+| SE-19 | gap | low | 03 · DT-05 names table, MN-03, MN-04; 07-4 · CA-05 ↔ 09 · CM-10 header, KN-02, WR-08; 11 · MC-17 | before the central formatters output words (static Home page HM-01, HM-03; `CurrencyAmount`) | CLOSED (spec amended in T-054; ESC-012 → ADVISOR_REPLY-012) |
 
 Line numbers are those of the files at the date above; search the quoted text if a file has moved.
 
@@ -142,6 +143,12 @@ Line numbers are those of the files at the date above; search the quoted text if
 - **Evidence:** KN-01 (`09-tone-and-copy.md`) says the mapping of a logical key (`hmx.03.moreCurrencies`) to the identifier of the code generator «is defined once and follows ADR-UI-007». ADR-UI-007 (table 12-1-a, `12-risks-and-adrs.md`) has no file in `docs/architecture/ADR/`. Found by T-050 (copy catalog v0), raised as ESC-011, decided by ADVISOR_REPLY-011 (D2, Decision A).
 - **Proposed text:** when ADR-UI-007 is drafted it records: «identifier = lowerCamelCase of the key by `camel()` of `tool/ui_check/src/generator.dart` (the same function as the token identifiers); the copy stage fails when two keys give the same identifier or an identifier is not a valid Dart identifier». The same ADR records the ESC-010 decision (type-role text styles are generated into `design_tokens.g.dart`, ADVISOR_REPLY-010) and names the MC-03 ThemeData file.
 - **Interim rule:** generated identifier = lowerCamelCase of the KN-01 key via `camel()` in `tool/ui_check/src/generator.dart` (`hmx.03.moreCurrencies` → `CopyFa.hmx03MoreCurrencies`); consumers read only the typed accessor, never the key string (KN-06). `ui_check copy` enforces uniqueness and validity (`identifierFindings`, T-051). Close this erratum when ADR-UI-007 records the rule.
+
+### SE-19 · The central formatters must output Persian words that have no catalog row
+- **Evidence:** the formatters of section 3 output the month and weekday names of the DT-05 table (`date-weekday` = «شنبه ۲ آبان», HM-01), the MN-03 unit labels, the MN-04 compact words, the « ساعت » join of `datetime` and the «منفی» of the CA-05 `spokenText`. MC-17 (table 11-2-a) allows Persian literals in `lib/**` only in the generated catalog, the Style Guide and `lib/fixtures/`; the catalog accepts only texts of table 9-4 rows (TN-12 الف), and no row held these words. WR-08 also said fixed text never holds month or day names. Found by T-052, raised as ESC-012, decided by ADVISOR_REPLY-012 (D2, Decision A).
+- **Amended (T-054):** new table ۹-۴-ج, family FMX: FMX-01 Jalali months, FMX-02 weekdays from Saturday, FMX-03 Gregorian months in Persian (byte-equal to the DT-05 names table), FMX-04 MN-03 unit labels, FMX-05 MN-04 compact words, FMX-06 DT-05 relative words, FMX-07 the whole `datetime` pattern «{تاریخ} ساعت {زمان}», FMX-08 the CA-05 negative pattern «منفی {مبلغ}» (whole patterns, KN-03). KN-02 gains `{تاریخ}` ← `date`; WR-08 names FMX as formatter input only; FMX is listed in the section 9 header and in `00-guide.md`. Keys `fmx.*` in `design/copy/copy_fa.json`, generated into `CopyFa`; `test/design/copy/fmx_binding_test.dart` binds FMX-01…05 to DT-05, MN-03 and MN-04.
+- **Follow-ups (not part of this erratum):** `FormatterWords` in `lib/core/format/`, built once from `CopyFa` at the composition root, so `lib/core/` never imports `lib/design/` (ADVISOR_REPLY-012 Action 3); DT-05 format vectors through the injected words (Action 4). Do not use `intl` `fa` locale data as a source; DT-05 stays the authority.
+- **Interim rule:** none (closed by the same PR that amended the spec).
 
 ## Closing checklist (per erratum)
 1. Request recorded (AGX-01) and answered (AG-16); 2. the spec text amended in a PR that names the erratum ID; 3. `docs_check --strict` and the self-test pass; 4. tokens untouched or their checksum regenerated through an ADR (AX-02); 5. this table row set to `CLOSED` with the PR link; 6. interim rule deleted.
