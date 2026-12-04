@@ -28,29 +28,29 @@ void main() {
   group('3-7 date row / DT-05 patterns', () {
     test('date-numeric = 1405/08/02', () {
       expect(formatDateNumeric(aban2, digits: fa),
-          '۱۴۰۵/۰۸/۰۲');
+          '\u06F1\u06F4\u06F0\u06F5/\u06F0\u06F8/\u06F0\u06F2');
     });
 
     test('date-short = 2 Aban', () {
-      expect(formatDateShort(aban2, digits: fa, words: w), '۲ آبان');
+      expect(formatDateShort(aban2, digits: fa, words: w), '\u06F2 آبان');
     });
 
     test('date-long = 2 Aban 1405', () {
       expect(formatDateLong(aban2, digits: fa, words: w),
-          '۲ آبان ۱۴۰۵');
+          '\u06F2 آبان \u06F1\u06F4\u06F0\u06F5');
     });
 
     test('date-weekday = Saturday 2 Aban', () {
-      expect(formatDateWeekday(aban2, digits: fa, words: w), 'شنبه ۲ آبان');
+      expect(formatDateWeekday(aban2, digits: fa, words: w), 'شنبه \u06F2 آبان');
     });
 
     test('time = 19:25', () {
-      expect(formatTime(t1925, digits: fa), '۱۹:۲۵');
+      expect(formatTime(t1925, digits: fa), '\u06F1\u06F9:\u06F2\u06F5');
     });
 
     test('datetime = 2 Aban 1405 sa\'at 19:25 (FMX-07)', () {
       expect(formatDateTime(aban2, t1925, digits: fa, words: w),
-          '۲ آبان ۱۴۰۵ ساعت ۱۹:۲۵');
+          '\u06F2 آبان \u06F1\u06F4\u06F0\u06F5 ساعت \u06F1\u06F9:\u06F2\u06F5');
     });
   });
 
@@ -86,8 +86,8 @@ void main() {
       expect(rel(0), 'امروز');
       expect(rel(-1), 'دیروز');
       expect(rel(1), 'فردا');
-      expect(rel(2), '۲ آبان');
-      expect(rel(-30, sameYear: false), '۲ آبان ۱۴۰۵');
+      expect(rel(2), '\u06F2 آبان');
+      expect(rel(-30, sameYear: false), '\u06F2 آبان \u06F1\u06F4\u06F0\u06F5');
     });
 
     test('fields out of range are rejected', () {

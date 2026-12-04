@@ -96,7 +96,7 @@ String formatDateTime(
     );
 
 /// The DT-05 relative form: the FMX-06 word when [dayOffset] (days from
-/// today, computed by the date layer) is −1, 0 or +1; otherwise `date-short`
+/// today, computed by the date layer) is -1, 0 or +1; otherwise `date-short`
 /// when [sameYear] (the same year as today in the display calendar), else
 /// `date-long`.
 String formatRelativeDay(
