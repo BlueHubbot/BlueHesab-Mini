@@ -649,6 +649,15 @@ PR #51 ادغام شد (`492faf0`)؛ پس تصمیم‌های صاحب محصو�
 | T-056 (PR #81) | `MoneyVM`، `AmountTone`، `CompactMoneyVM` و `MoneyFormatter` در `lib/core/format/money_vm.dart` (بدون Flutter؛ D0: لحن مثبت فقط برای مبلغ بزرگ‌تر از صفر)؛ `formatterWordsFa()` در `lib/app/` (تنها پل میان `lib/core` و `CopyFa`)؛ CI داور است |
 | بعدی | بازبینی و ادغام T-056؛ packet خانه‌ی ایستا با `CurrencyAmount` و fixture (زیرعنوان تاریخ تا پذیرش ADR-UI-004 منتظر می‌ماند)؛ GTX-01 و ADR-UI-004 با صاحب محصول |
 
+## M1 — اجرای زمان‌بندی‌شده (2026-12-05)
+| مورد | وضعیت |
+|---|---|
+| T-056 (PR #81) | بازبینی مستقل و ادغام شد (`17a0e40`، ۱۰ check سبز، ۱ رد شده‌ی Pages روی PR)؛ packet → MERGED |
+| ترتیب (D1) | T-013 هنوز به ذخیره‌ی تنظیمات وابسته است؛ گام بعدی handoff T-056: `CurrencyAmount`؛ مسیر کامپوننت‌های مشترک: `lib/design/components/**` با Product/Contracts (همانند `app_motion`) |
+| T-057 (PR تازه) | `context.colors` (TK-03، `ThemeExtension`)، `BidiText` (NC-02، NC-03) و `CurrencyAmount` شکل دقیق (CA-01…CA-05، پله‌های CA-02 و آزمون ویجت CA-08)؛ `compact`، `NumericCell`، golden و ردیف Style Guide در packet بعدی؛ CI سبز (۴۵۲ آزمون) |
+| ESC-013 (باز، D2، غیرمسدودکننده) | چه کسی `statusText` مبلغ بحرانی را نشان می‌دهد؛ پیش‌فرض: والد؛ تا پاسخ، اولین packet با مبلغ `critical` (بودجه، M2) منتظر می‌ماند |
+| بعدی | بازبینی و ادغام T-057؛ packet خانه‌ی ایستا (کارت موجودی HM-03 با fixture؛ زیرعنوان تاریخ منتظر ADR-UI-004)؛ GTX-01 و ADR-UI-004 با صاحب محصول |
+
 ## تصمیم‌هایی که از صاحب محصول لازم است (D3)
 - اکنون: پذیرش رسمی ADR-UI-004 (تقویم شمسی با محاسبه‌ی خودی پشت درگاه تقویم؛ همان تصمیم ۲۰۲۶-۱۱-۱۶)؛ پیش‌نیاز لایه‌ی تاریخ مرکزی و زیرعنوان تاریخ خانه.
 - اکنون: دروازه‌ی GTX-01 — دیدن https://bluehubbot.github.io/BlueHesab-Mini/ (چهار تم، جهت، ارقام، مقیاس متن) و اعلام «قبول» یا فهرست تغییرها.
