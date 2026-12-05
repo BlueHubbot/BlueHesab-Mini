@@ -191,7 +191,7 @@ class CurrencyAmount extends StatelessWidget {
                 unit,
                 if (statusInline) ...<Widget>[
                   const SizedBox(width: DesignTokens.space2),
-                  Text(status!, style: statusStyle),
+                  Text(status, style: statusStyle),
                 ],
               ],
             );
