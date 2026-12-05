@@ -1,6 +1,6 @@
 # Spec Errata — known gaps in the UI constitution (v1)
 
-**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18, SE-19 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
+**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18, SE-19, SE-20 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
 
 ## خلاصه‌ی فارسی
 - در بازبینی نهایی، **۱۲ مورد** در متن قانون اساسی UI پیدا شد: **۱۰ مورد نیازمند اصلاح یا ثبت** (SE-01…06، 08، 09، 11، 12) و **۲ مورد اطلاعاتی** (SE-07، SE-10). هیچ‌کدام مانع شروع spike نیست؛ سه مورد با اهمیت متوسط (SE-04، SE-08، SE-09) و یک مورد کم‌اهمیت که از اولین اجرای برنامه دیده می‌شود (SE-12) پیش از کار QuickAdd/خانه/fixtureها باید بسته شوند.
@@ -35,6 +35,7 @@
 | SE-17 | contradiction | low | 04 · MX-08 ↔ 04 · RM-02, MX-02, table 4-3; 11 · AC-06 | the first widget slice of a «محو» or «همان» row | CLOSED (spec amended in T-041; ESC-009 → ADVISOR_REPLY-009) |
 | SE-18 | gap | low | 09 · KN-01 ↔ 12 · table 12-1-a (ADR-UI-007, not written) | when ADR-UI-007 is drafted | OPEN (interim rule in force since T-050/T-051; ESC-011 → ADVISOR_REPLY-011) |
 | SE-19 | gap | low | 03 · DT-05 names table, MN-03, MN-04; 07-4 · CA-05 ↔ 09 · CM-10 header, KN-02, WR-08; 11 · MC-17 | before the central formatters output words (static Home page HM-01, HM-03; `CurrencyAmount`) | CLOSED (spec amended in T-054; ESC-012 → ADVISOR_REPLY-012) |
+| SE-20 | gap | low | 07-4 · CA-02, CA-04, CA-05 ↔ 07-1 · CM-11; 01 · VI-20; 07-16-7 · NC-08, NC-09; 07-5 · SC-06 | before the first page passes a `critical` amount (budget, M2) | CLOSED (spec amended in T-058; ESC-013 → ADVISOR_REPLY-013) |
 
 Line numbers are those of the files at the date above; search the quoted text if a file has moved.
 
@@ -148,6 +149,12 @@ Line numbers are those of the files at the date above; search the quoted text if
 - **Evidence:** the formatters of section 3 output the month and weekday names of the DT-05 table (`date-weekday` = «شنبه ۲ آبان», HM-01), the MN-03 unit labels, the MN-04 compact words, the « ساعت » join of `datetime` and the «منفی» of the CA-05 `spokenText`. MC-17 (table 11-2-a) allows Persian literals in `lib/**` only in the generated catalog, the Style Guide and `lib/fixtures/`; the catalog accepts only texts of table 9-4 rows (TN-12 الف), and no row held these words. WR-08 also said fixed text never holds month or day names. Found by T-052, raised as ESC-012, decided by ADVISOR_REPLY-012 (D2, Decision A).
 - **Amended (T-054):** new table ۹-۴-ج, family FMX: FMX-01 Jalali months, FMX-02 weekdays from Saturday, FMX-03 Gregorian months in Persian (byte-equal to the DT-05 names table), FMX-04 MN-03 unit labels, FMX-05 MN-04 compact words, FMX-06 DT-05 relative words, FMX-07 the whole `datetime` pattern «{تاریخ} ساعت {زمان}», FMX-08 the CA-05 negative pattern «منفی {مبلغ}» (whole patterns, KN-03). KN-02 gains `{تاریخ}` ← `date`; WR-08 names FMX as formatter input only; FMX is listed in the section 9 header and in `00-guide.md`. Keys `fmx.*` in `design/copy/copy_fa.json`, generated into `CopyFa`; `test/design/copy/fmx_binding_test.dart` binds FMX-01…05 to DT-05, MN-03 and MN-04.
 - **Follow-ups (not part of this erratum):** `FormatterWords` in `lib/core/format/`, built once from `CopyFa` at the composition root, so `lib/core/` never imports `lib/design/` (ADVISOR_REPLY-012 Action 3); DT-05 format vectors through the injected words (Action 4). Do not use `intl` `fa` locale data as a source; DT-05 stays the authority.
+- **Interim rule:** none (closed by the same PR that amended the spec).
+
+### SE-20 · `CurrencyAmount` never says where `statusText` of a `critical` amount is drawn or spoken
+- **Evidence:** CA-04 requires `statusText` for `tone == critical` and CM-11 / VI-20 forbid a colour-only status, but CA-02 gives `CurrencyAmount` only «number island, `space-1`, unit» and CA-05 a label of `spokenText` alone; the sibling PercentageChange draws and speaks it (NC-08, NC-09). Found by T-057, raised as ESC-013, decided by ADVISOR_REPLY-013 (D2, Decision B).
+- **Amended (T-058):** CA-02 — `space-2` and `statusText` after the unit, wrapping to the next line at `start`; the ladder is measured on number + unit only and never gains a rung. CA-04 — drawn in `caption` + `danger`; a parent whose own slot shows the status passes `neutral` (same sentence in SC-06). CA-05 — label «{spokenText}، {statusText}» from the whole pattern FMX-09 «{مقدار}، {وضعیت}», filled by the central formatter into `MoneyVM.semanticsLabel` (KN-03, KN-06); NC-09 names the same row. KN-02 gains `{مقدار}` ← `value` and `{وضعیت}` ← `status`. CA-08 gains the critical widget test.
+- **Follow-ups (not part of this erratum):** ADVISOR_REPLY-013 Action 4 — golden of one critical amount in the four direction × theme combinations and the SummaryCard «بیش از بودجه» once-only test, with the golden / SummaryCard packet.
 - **Interim rule:** none (closed by the same PR that amended the spec).
 
 ## Closing checklist (per erratum)

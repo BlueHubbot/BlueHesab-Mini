@@ -30,9 +30,11 @@ void main() {
     expect(w.tomorrow, CopyFa.fmx06Tomorrow);
   });
 
-  test('whole patterns are the catalog functions (FMX-07, FMX-08; KN-03)', () {
+  test('whole patterns are the catalog functions (FMX-07…FMX-09; KN-03)', () {
     expect(w.dateTime(date: 'D', time: 'T'),
         CopyFa.fmx07(date: 'D', time: 'T'));
     expect(w.negativeSpoken(amount: 'A'), CopyFa.fmx08(amount: 'A'));
+    expect(w.statusSpoken(value: 'V', status: 'S'),
+        CopyFa.fmx09(value: 'V', status: 'S'));
   });
 }
