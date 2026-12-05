@@ -55,7 +55,7 @@ TextStyle numberStyle(WidgetTester tester) => tester
 /// The style the unit is painted with.
 TextStyle unitStyle(WidgetTester tester, String unit) => tester
     .widget<RichText>(find.descendant(
-        of: find.widgetWithText(Text, unit), matching: find.byType(RichText)))
+        of: find.text(unit), matching: find.byType(RichText)))
     .text
     .style!;
 
@@ -88,7 +88,7 @@ void main() {
             dir: dir));
         final double numberX = tester.getCenter(find.byType(BidiText)).dx;
         final double unitX =
-            tester.getCenter(find.widgetWithText(Text, vm.unitText)).dx;
+            tester.getCenter(find.text(vm.unitText)).dx;
         if (dir == TextDirection.rtl) {
           expect(unitX, lessThan(numberX), reason: 'RTL');
         } else {
@@ -245,7 +245,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.byType(Row), findsNothing);
       final Rect number = tester.getRect(find.byType(BidiText));
-      final Rect unit = tester.getRect(find.widgetWithText(Text, 'IRR'));
+      final Rect unit = tester.getRect(find.text('IRR'));
       expect(unit.top, greaterThanOrEqualTo(number.bottom - 0.01),
           reason: 'the unit is on the second line');
       expect(numberStyle(tester).fontSize,
