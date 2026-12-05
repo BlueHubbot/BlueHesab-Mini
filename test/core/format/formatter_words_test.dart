@@ -28,6 +28,8 @@ FormatterWords build({int months = 12, int weekdays = 7}) => FormatterWords(
       dateTime: ({required String date, required String time}) =>
           '$date @ $time',
       negativeSpoken: ({required String amount}) => '- $amount',
+      statusSpoken: ({required String value, required String status}) =>
+          '$value / $status',
     );
 
 void main() {
@@ -45,6 +47,7 @@ void main() {
     final FormatterWords w = faWords();
     expect(w.dateTime(date: 'D', time: 'T'), 'D ساعت T');
     expect(w.negativeSpoken(amount: 'A'), 'منفی A');
+    expect(w.statusSpoken(value: 'V', status: 'S'), 'V، S');
   });
 
   test('lib/core imports nothing from lib/design', () {

@@ -9,7 +9,7 @@
     ],
     "rules": "KN-01…KN-06, TN-12; identifiers: lowerCamelCase of the key (SE-18, ADVISOR_REPLY-011)",
     "generated": "lib/design/copy/copy_catalog.g.dart",
-    "task": "T-050, T-054"
+    "task": "T-050, T-054, T-058"
   },
   "keys": {
     "hmx.01.budget": "برای دیدن وضعیت امروز، یک بودجه اضافه کنید.",
@@ -81,6 +81,7 @@
     "fmx.06.yesterday": "دیروز",
     "fmx.06.tomorrow": "فردا",
     "fmx.07": "{date} ساعت {time}",
-    "fmx.08": "منفی {amount}"
+    "fmx.08": "منفی {amount}",
+    "fmx.09": "{value}، {status}"
   }
 }

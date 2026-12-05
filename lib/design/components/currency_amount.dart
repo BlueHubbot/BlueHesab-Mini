@@ -7,6 +7,13 @@
 // `text-secondary` on the same baseline (CA-03, VI-17). Colours come only
 // from `context.colors` (TK-03). `CurrencyAmount.compact` (CA-06) waits for
 // the shared Tooltip (7-16-6).
+//
+// T-058 (ESC-013 → ADVISOR_REPLY-013, SE-20): a `critical` amount also draws
+// its `statusText` after the unit with `space-2` in `caption` + `danger`
+// (CA-02, CA-04, CM-11), wrapping to the next line at `start` when it does
+// not fit (as NC-08). The CA-02 ladder is measured on number + unit only.
+// The Semantics label is `MoneyVM.semanticsLabel` (CA-05: FMX-09 when
+// critical, built by the central formatter; KN-03, KN-06).
 
 import 'package:bluehesab_mini/core/format/money_vm.dart';
 import 'package:bluehesab_mini/design/components/bidi_text.dart';
@@ -45,6 +52,18 @@ AmountFit resolveAmountFit({
   }
   return (step: numberWidths.length - 1, unitBelow: true, scroll: true);
 }
+
+/// Whether the `critical` status text stays on the amount's line (CA-02,
+/// ADVISOR_REPLY-013 refinement 1): [amountWidth] is number + `space-1` +
+/// unit in the parent role; the status follows after `space-2`. An unbounded
+/// width always fits.
+bool statusFitsInline({
+  required double amountWidth,
+  required double statusWidth,
+  required double maxWidth,
+}) =>
+    !maxWidth.isFinite ||
+    amountWidth + DesignTokens.space2 + statusWidth <= maxWidth;
 
 /// An amount of money (7-4).
 class CurrencyAmount extends StatelessWidget {
@@ -110,17 +129,25 @@ class CurrencyAmount extends StatelessWidget {
     final String island =
         BidiText.isolate(money.numberText, mode: BidiMode.ltr);
 
+    final String? status =
+        money.tone == AmountTone.critical ? money.statusText : null;
+    final TextStyle statusStyle =
+        base.merge(context.text.caption).copyWith(color: colors.danger);
+
     return Semantics(
       container: true,
-      label: money.spokenText,
+      label: money.semanticsLabel,
       excludeSemantics: true,
       child: LayoutBuilder(
         builder: (BuildContext context, BoxConstraints constraints) {
+          final List<double> numberWidths = <double>[
+            for (final TextStyle s in ladder) _width(island, s, dir, scaler),
+          ];
+          final double unitWidth =
+              _width(money.unitText, unitStyle, dir, scaler);
           final AmountFit fit = resolveAmountFit(
-            numberWidths: <double>[
-              for (final TextStyle s in ladder) _width(island, s, dir, scaler),
-            ],
-            unitWidth: _width(money.unitText, unitStyle, dir, scaler),
+            numberWidths: numberWidths,
+            unitWidth: unitWidth,
             gap: DesignTokens.space1,
             maxWidth: constraints.maxWidth,
           );
@@ -138,21 +165,46 @@ class CurrencyAmount extends StatelessWidget {
             );
           }
           final Widget unit = Text(money.unitText, style: unitStyle);
+          final bool statusInline = status != null &&
+              !fit.unitBelow &&
+              statusFitsInline(
+                amountWidth:
+                    numberWidths.first + DesignTokens.space1 + unitWidth,
+                statusWidth: _width(status, statusStyle, dir, scaler),
+                maxWidth: constraints.maxWidth,
+              );
+          final Widget amount;
           if (fit.unitBelow) {
-            return Column(
+            amount = Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.end,
               children: <Widget>[number, unit],
             );
+          } else {
+            amount = Row(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: <Widget>[
+                number,
+                const SizedBox(width: DesignTokens.space1),
+                unit,
+                if (statusInline) ...<Widget>[
+                  const SizedBox(width: DesignTokens.space2),
+                  Text(status!, style: statusStyle),
+                ],
+              ],
+            );
           }
-          return Row(
+          if (status == null || statusInline) {
+            return amount;
+          }
+          return Column(
             mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.baseline,
-            textBaseline: TextBaseline.alphabetic,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              number,
-              const SizedBox(width: DesignTokens.space1),
-              unit,
+              amount,
+              Text(status, style: statusStyle, textAlign: TextAlign.start),
             ],
           );
         },

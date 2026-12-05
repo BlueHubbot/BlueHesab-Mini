@@ -115,4 +115,9 @@ void main() {
     // CA-05 `spokenText` example: «منفی ۱۲۵٬۰۰۰ تومان».
     expect(CopyFa.fmx08(amount: '۱۲۵٬۰۰۰ تومان'), 'منفی ۱۲۵٬۰۰۰ تومان');
   });
+
+  test('FMX-09 is the whole CA-05 / NC-09 critical label (KN-03, SE-20)', () {
+    expect(CopyFa.fmx09(value: 'منفی ۱۲۵٬۰۰۰ تومان', status: 'بیش از بودجه'),
+        'منفی ۱۲۵٬۰۰۰ تومان، بیش از بودجه');
+  });
 }
