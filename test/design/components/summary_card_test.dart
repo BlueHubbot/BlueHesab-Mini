@@ -48,14 +48,22 @@ Widget host(
       ),
     );
 
-/// The card's own Semantics node (SC-09): the container under SummaryCard.
-SemanticsNode cardNode(WidgetTester tester) => tester.getSemantics(find
+/// The card's own Semantics widget (SC-09): the container under SummaryCard.
+Finder cardSemantics() => find
     .descendant(
       of: find.byType(SummaryCard),
       matching: find.byWidgetPredicate(
           (Widget w) => w is Semantics && w.container && w.excludeSemantics),
     )
-    .first);
+    .first;
+
+/// The label of the card's one Semantics node.
+String cardLabel(WidgetTester tester) =>
+    tester.getSemantics(cardSemantics()).label;
+
+/// Whether the card's Semantics is a button (SC-09).
+bool? cardIsButton(WidgetTester tester) =>
+    tester.widget<Semantics>(cardSemantics()).properties.button;
 
 double cardHeight(WidgetTester tester) =>
     tester.getSize(find.byType(SummaryCard)).height;
@@ -346,7 +354,7 @@ void main() {
         onTap: () => taps++,
       )));
       expect(find.byType(InkWell), findsNothing);
-      expect(cardNode(tester), containsSemantics(isButton: true));
+      expect(cardIsButton(tester), isTrue);
 
       await tester.tap(find.byType(SummaryCard));
       expect(taps, 1);
@@ -371,7 +379,7 @@ void main() {
       expect(find.byType(InkWell), findsNothing);
       expect(find.byType(GestureDetector), findsNothing);
       expect(find.byType(FocusableActionDetector), findsNothing);
-      expect(cardNode(tester), containsSemantics(isButton: false));
+      expect(cardIsButton(tester), isFalse);
       h.dispose();
     });
   });
@@ -390,7 +398,7 @@ void main() {
         ],
       )));
       expect(
-        cardNode(tester).label,
+        cardLabel(tester),
         'Total\nhero spoken\nIncome\nincome spoken\nExpense\nexpense spoken',
       );
       expect(find.bySemanticsLabel('Income'), findsNothing);
@@ -407,7 +415,7 @@ void main() {
         progress: const SummaryProgress(
             fraction: 1.4, semanticLabel: '140% used', statusText: 'over budget'),
       )));
-      final String label = cardNode(tester).label;
+      final String label = cardLabel(tester);
       expect(label, 'Spent\nvalue spoken\n12% more\n140% used\nover budget');
       expect('over budget'.allMatches(label), hasLength(1));
       expect(find.text('over budget'), findsOneWidget);
