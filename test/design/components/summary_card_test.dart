@@ -1,7 +1,8 @@
 // T-059: SummaryCard ready state (7-5; SC-01…SC-07, SC-09; SC-10 items 1,
 // 2, 3, 5, 6; ADVISOR_REPLY-013 Action 4, second half). Amounts are Latin
 // MoneyVMs so text widths and heights do not depend on how the test font
-// draws Persian glyphs; texts are Latin (MC-17 applies to lib/, and the
+// draws Persian glyphs (hero numbers are short enough that number, space-1
+// and unit fit 328px in `display`, so CA-02 keeps one line); texts are Latin (MC-17 applies to lib/, and the
 // catalog has no rows for these fixtures).
 
 import 'package:bluehesab_mini/core/format/money_vm.dart';
@@ -149,7 +150,7 @@ void main() {
         SummaryCard.hero(
           placement: placement,
           label: 'Total',
-          hero: moneyHero('125,000'),
+          hero: moneyHero('1,250'),
           rows: <SummaryRowVM>[
             for (int i = 0; i < rows; i++) row(fine ? null : 'Row $i', '9,000'),
           ],
@@ -234,7 +235,7 @@ void main() {
           SummaryCard.hero(
             placement: SummaryPlacement.homeBalance,
             label: 'Total',
-            hero: moneyHero('125,000'),
+            hero: moneyHero('1,250'),
           ),
           theme: theme,
         ));
@@ -321,7 +322,7 @@ void main() {
       await tester.pumpWidget(host(SummaryCard.hero(
         placement: SummaryPlacement.homeBalance,
         label: 'By currency',
-        hero: moneyHero('125,000'),
+        hero: moneyHero('1,250'),
         rows: <SummaryRowVM>[
           SummaryRowVM.money(money: latin('1,200', unit: 'USD')),
           SummaryRowVM.money(money: latin('300', unit: 'EUR')),
@@ -350,7 +351,7 @@ void main() {
       await tester.pumpWidget(host(SummaryCard.hero(
         placement: SummaryPlacement.homeBalance,
         label: 'Total',
-        hero: moneyHero('125,000'),
+        hero: moneyHero('1,250'),
         onTap: () => taps++,
       )));
       expect(find.byType(InkWell), findsNothing);
@@ -374,7 +375,7 @@ void main() {
       await tester.pumpWidget(host(SummaryCard.hero(
         placement: SummaryPlacement.homeBalance,
         label: 'Total',
-        hero: moneyHero('125,000'),
+        hero: moneyHero('1,250'),
       )));
       expect(find.byType(InkWell), findsNothing);
       expect(find.byType(GestureDetector), findsNothing);
