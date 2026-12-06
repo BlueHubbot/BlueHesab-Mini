@@ -51,7 +51,7 @@ void _expectRule(CopyResult r, String rule, String needle) {
 }
 
 void main() {
-  test('the repository catalog passes: 70 keys (24 HMX, 46 FMX), '
+  test('the repository catalog passes: 71 keys (24 HMX, 47 FMX), '
       'generated file fresh', () {
     final CopyResult r = runCopyStage(
       sourceBytes: _sourceBytes(),
@@ -59,7 +59,7 @@ void main() {
       generatedBytes: File(copyGeneratedPath).readAsBytesSync(),
     );
     expect(r.findings, isEmpty, reason: r.report.join('\n'));
-    expect(r.keyCount, 70);
+    expect(r.keyCount, 71);
   });
 
   test('cli: `copy` exits 0 on the repository', () {
@@ -82,6 +82,13 @@ void main() {
         contains('static String hmx08Less('
             '{required String n, required String month})'));
     expect(a, contains('static const String hmx01Budget = '));
+    // KN-02 `{مقدار}` ← `value`, `{وضعیت}` ← `status` (T-058, SE-20).
+    expect(
+        a,
+        contains('static String fmx09('
+            '{required String value, required String status})'));
+    expect(paramNamesFa['value'], 'مقدار');
+    expect(paramNamesFa['status'], 'وضعیت');
   });
 
   test('literal escaping of quote, backslash and dollar', () {

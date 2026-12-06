@@ -86,6 +86,18 @@ void main() {
       expect(vm.numberText, '$lrmMinus$fa125000');
     });
 
+    test('semanticsLabel: spokenText, or FMX-09 when critical (CA-05)', () {
+      final MoneyVM plain = toman(tomans(125000));
+      expect(plain.semanticsLabel, plain.spokenText);
+      final MoneyVM up = toman(tomans(125000), tone: AmountTone.positive);
+      expect(up.semanticsLabel, up.spokenText);
+      final MoneyVM vm = toman(tomans(-125000),
+          tone: AmountTone.critical, statusText: 'S');
+      expect(vm.semanticsLabel, '${vm.spokenText}، S');
+      expect(vm.semanticsLabel,
+          faWords().statusSpoken(value: vm.spokenText, status: 'S'));
+    });
+
     test('critical without a status text is rejected', () {
       expect(() => toman(tomans(1), tone: AmountTone.critical),
           throwsArgumentError);
@@ -101,6 +113,15 @@ void main() {
               spokenText: 's',
               tone: AmountTone.critical),
           throwsA(isA<AssertionError>()));
+      expect(
+          () => MoneyVM(
+              numberText: 'n',
+              unitText: 'u',
+              spokenText: 's',
+              tone: AmountTone.critical,
+              statusText: 'S'),
+          throwsA(isA<AssertionError>()),
+          reason: 'CA-05: critical needs its semanticsLabel');
     });
   });
 

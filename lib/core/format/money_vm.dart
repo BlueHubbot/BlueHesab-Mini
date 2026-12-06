@@ -19,19 +19,26 @@ enum AmountTone { neutral, positive, critical }
 /// What `CurrencyAmount` draws (7-4). The number and the unit are two texts;
 /// the widget lays them out as «number island, `space-1`, unit» (MN-03).
 final class MoneyVM {
-  /// Use [MoneyFormatter] to build one; [statusText] is required when
-  /// [tone] is [AmountTone.critical] (CA-04).
+  /// Use [MoneyFormatter] to build one; [statusText] and [semanticsLabel]
+  /// are required when [tone] is [AmountTone.critical] (CA-04, CA-05);
+  /// otherwise [semanticsLabel] defaults to [spokenText].
   MoneyVM({
     required this.numberText,
     required this.unitText,
     required this.spokenText,
     this.tone = AmountTone.neutral,
     this.statusText,
-  }) : assert(
+    String? semanticsLabel,
+  })  : assert(
           tone != AmountTone.critical ||
               (statusText != null && statusText.isNotEmpty),
           'CA-04: a critical amount needs a statusText',
-        );
+        ),
+        assert(
+          tone != AmountTone.critical || semanticsLabel != null,
+          'CA-05: a critical amount needs its FMX-09 semanticsLabel',
+        ),
+        semanticsLabel = semanticsLabel ?? spokenText;
 
   /// Sign (U+200E then U+2212 or «+»), digits and separators (CA-01).
   final String numberText;
@@ -45,8 +52,14 @@ final class MoneyVM {
   /// VI-20 / CA-04.
   final AmountTone tone;
 
-  /// Required when [tone] is [AmountTone.critical] (CA-04).
+  /// Required when [tone] is [AmountTone.critical] (CA-04); drawn by
+  /// `CurrencyAmount` after the unit (CA-02, ADVISOR_REPLY-013).
   final String? statusText;
+
+  /// The whole Semantics label (CA-05): [spokenText], or for a critical
+  /// amount the FMX-09 pattern filled with [spokenText] and [statusText]
+  /// («{spokenText}، {statusText}», KN-03).
+  final String semanticsLabel;
 }
 
 /// The compact form of an amount (MN-04, CA-06): [money] carries the compact
@@ -80,7 +93,8 @@ final class MoneyFormatter {
   ///
   /// [AmountTone.positive] adds U+200E «+» (NM-02) and needs an amount above
   /// zero (VI-20: a positive change); [AmountTone.critical] needs
-  /// [statusText] (CA-04).
+  /// [statusText] (CA-04) and gets the FMX-09 [MoneyVM.semanticsLabel]
+  /// (CA-05).
   MoneyVM call(
     Money money, {
     AmountTone tone = AmountTone.neutral,
@@ -88,13 +102,17 @@ final class MoneyFormatter {
   }) {
     _checkTone(money, tone, statusText);
     final String number = formatAmountNumber(money, unit: unit, digits: digits);
+    final String spoken =
+        formatSpokenAmount(money, unit: unit, digits: digits, words: words);
     return MoneyVM(
       numberText: tone == AmountTone.positive ? '${_plusSign()}$number' : number,
       unitText: unitLabel(money.currency, unit: unit, words: words),
-      spokenText:
-          formatSpokenAmount(money, unit: unit, digits: digits, words: words),
+      spokenText: spoken,
       tone: tone,
       statusText: statusText,
+      semanticsLabel: tone == AmountTone.critical
+          ? words.statusSpoken(value: spoken, status: statusText!)
+          : spoken,
     );
   }
 

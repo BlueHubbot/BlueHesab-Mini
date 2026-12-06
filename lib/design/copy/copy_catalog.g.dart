@@ -219,4 +219,7 @@ abstract final class CopyFa {
 
   /// FMX-08 · `fmx.08`
   static String fmx08({required String amount}) => 'منفی ${amount}';
+
+  /// FMX-09 · `fmx.09`
+  static String fmx09({required String value, required String status}) => '${value}، ${status}';
 }

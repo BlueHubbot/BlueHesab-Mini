@@ -160,6 +160,118 @@ void main() {
     });
   });
 
+  group('critical status (CA-02, CA-04, CA-05; ADVISOR_REPLY-013, SE-20)', () {
+    /// A Latin critical amount: 7 number glyphs, a 3-glyph unit and an
+    /// 11-glyph status, so widths do not depend on Persian glyphs.
+    MoneyVM latinCritical() => MoneyVM(
+        numberText: '125,000',
+        unitText: 'IRR',
+        spokenText: 's',
+        tone: AmountTone.critical,
+        statusText: 'OVER BUDGET',
+        semanticsLabel: 's / OVER BUDGET');
+
+    TextStyle statusStyle(WidgetTester tester, String status) => tester
+        .widget<RichText>(find.descendant(
+            of: find.text(status), matching: find.byType(RichText)))
+        .text
+        .style!;
+
+    testWidgets('drawn after the unit with space-2, caption + danger, '
+        'in every theme', (WidgetTester tester) async {
+      for (final String theme in DesignTokens.themeIds) {
+        final TokenColors c = DesignTokens.colorsByTheme[theme]!;
+        final MoneyVM vm = toman(tomans(-125000),
+            tone: AmountTone.critical, statusText: 'OVER');
+        await tester.pumpWidget(host(
+            CurrencyAmount(money: vm, role: DesignTokens.textTitle.style),
+            theme: theme));
+        expect(tester.takeException(), isNull);
+        final TextStyle s = statusStyle(tester, 'OVER');
+        expect(s.color, c.danger, reason: theme);
+        expect(s.fontSize, DesignTokens.textCaption.size);
+        final Rect unit = tester.getRect(find.text(vm.unitText));
+        final Rect status = tester.getRect(find.text('OVER'));
+        expect(unit.left - status.right, closeTo(DesignTokens.space2, 0.01),
+            reason: 'RTL: the status is left of the unit, after space-2');
+        expect(status.top, lessThan(unit.bottom), reason: 'same line');
+      }
+    });
+
+    testWidgets('LTR: the status is right of the unit',
+        (WidgetTester tester) async {
+      final MoneyVM vm = latinCritical();
+      await tester.pumpWidget(host(
+          CurrencyAmount(money: vm, role: DesignTokens.textTitle.style),
+          dir: TextDirection.ltr,
+          width: 480));
+      final Rect unit = tester.getRect(find.text('IRR'));
+      final Rect status = tester.getRect(find.text('OVER BUDGET'));
+      expect(status.left - unit.right, closeTo(DesignTokens.space2, 0.01));
+      expect(status.top, lessThan(unit.bottom));
+    });
+
+    testWidgets('too narrow: the status moves to the next line at start; '
+        'the role does not step', (WidgetTester tester) async {
+      // Number + space-1 + unit ≤ 256 px fits in 260; with space-2 and the
+      // 132 px status it needs at least 348 px.
+      final MoneyVM vm = latinCritical();
+      for (final TextDirection dir in TextDirection.values) {
+        await tester.pumpWidget(host(
+            CurrencyAmount(money: vm, role: DesignTokens.textTitle.style),
+            dir: dir,
+            width: 260));
+        expect(tester.takeException(), isNull);
+        expect(numberStyle(tester).fontSize, DesignTokens.textTitle.size,
+            reason: 'the status never joins the CA-02 ladder');
+        final Rect row = tester.getRect(find.byType(Row));
+        final Rect status = tester.getRect(find.text('OVER BUDGET'));
+        expect(status.top, greaterThanOrEqualTo(row.bottom - 0.01),
+            reason: '$dir: next line');
+        if (dir == TextDirection.rtl) {
+          expect(status.right, closeTo(row.right, 0.01), reason: 'start');
+        } else {
+          expect(status.left, closeTo(row.left, 0.01), reason: 'start');
+        }
+      }
+    });
+
+    test('statusFitsInline: amount + space-2 + status against the width', () {
+      expect(
+          statusFitsInline(amountWidth: 200, statusWidth: 92, maxWidth: 300),
+          isTrue);
+      expect(
+          statusFitsInline(amountWidth: 200, statusWidth: 93, maxWidth: 300),
+          isFalse);
+      expect(
+          statusFitsInline(
+              amountWidth: 200, statusWidth: 500, maxWidth: double.infinity),
+          isTrue);
+    });
+
+    testWidgets('one Semantics node «{spokenText}، {statusText}» (FMX-09)',
+        (WidgetTester tester) async {
+      final SemanticsHandle h = tester.ensureSemantics();
+      final MoneyVM vm = toman(tomans(-125000),
+          tone: AmountTone.critical, statusText: 'OVER');
+      expect(vm.semanticsLabel, '${vm.spokenText}، OVER');
+      await tester.pumpWidget(
+          host(CurrencyAmount(money: vm, role: DesignTokens.textTitle.style)));
+      expect(find.bySemanticsLabel(vm.semanticsLabel), findsOneWidget);
+      expect(find.bySemanticsLabel(vm.spokenText), findsNothing);
+      expect(find.bySemanticsLabel('OVER'), findsNothing);
+      h.dispose();
+    });
+
+    testWidgets('neutral and positive draw no status',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(host(CurrencyAmount(
+          money: toman(tomans(125000), tone: AmountTone.positive),
+          role: DesignTokens.textTitle.style)));
+      expect(find.byType(Text), findsNWidgets(2), reason: 'number and unit');
+    });
+  });
+
   group('fit ladder (CA-02)', () {
     const List<double> widths = <double>[300, 220, 160, 130, 100, 90];
 

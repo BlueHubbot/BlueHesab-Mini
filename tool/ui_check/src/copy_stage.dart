@@ -45,6 +45,8 @@ const Map<String, String> paramNamesFa = <String, String>{
   'time': 'زمان',
   'month': 'ماه',
   'date': 'تاریخ',
+  'value': 'مقدار',
+  'status': 'وضعیت',
   'n': 'n',
   'm': 'm',
 };

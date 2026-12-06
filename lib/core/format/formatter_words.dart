@@ -1,11 +1,12 @@
 // T-055: the words the central formatters output (ESC-012 →
-// ADVISOR_REPLY-012 Action 3; SE-19; table 9-4-c, FMX-01…FMX-08).
+// ADVISOR_REPLY-012 Action 3; SE-19; table 9-4-c, FMX-01…FMX-09; FMX-09 since
+// T-058, ADVISOR_REPLY-013, SE-20).
 //
 // This file holds no Persian text (MC-17) and imports nothing from
 // `lib/design/` (ADVISOR_REPLY-012 refinement 1): the composition root builds
 // one [FormatterWords] from the generated catalog `CopyFa` (KN-06) and passes
-// it to the formatters. The two sentence-like joins are whole patterns with
-// parameters (FMX-07, FMX-08; KN-03), injected as functions.
+// it to the formatters. The sentence-like joins are whole patterns with
+// parameters (FMX-07, FMX-08, FMX-09; KN-03), injected as functions.
 
 /// FMX-07: the whole `datetime` pattern (DT-05), filled with the `date-long`
 /// and `time` strings.
@@ -17,6 +18,13 @@ typedef DateTimePattern = String Function({
 /// FMX-08: the whole CA-05 negative `spokenText` pattern, filled with the
 /// unsigned number and its unit.
 typedef NegativeSpokenPattern = String Function({required String amount});
+
+/// FMX-09: the whole CA-05 / NC-09 label of a `critical` value, filled with
+/// its spoken text and its status text.
+typedef StatusSpokenPattern = String Function({
+  required String value,
+  required String status,
+});
 
 /// Every word of the central formatters, in the order of table 9-4-c.
 final class FormatterWords {
@@ -40,6 +48,7 @@ final class FormatterWords {
     required this.tomorrow,
     required this.dateTime,
     required this.negativeSpoken,
+    required this.statusSpoken,
   })  : jalaliMonths = _exactly(jalaliMonths, 12, 'jalaliMonths'),
         weekdaysFromSaturday =
             _exactly(weekdaysFromSaturday, 7, 'weekdaysFromSaturday'),
@@ -98,6 +107,9 @@ final class FormatterWords {
 
   /// FMX-08.
   final NegativeSpokenPattern negativeSpoken;
+
+  /// FMX-09.
+  final StatusSpokenPattern statusSpoken;
 
   static List<String> _exactly(List<String> words, int length, String name) {
     if (words.length != length) {

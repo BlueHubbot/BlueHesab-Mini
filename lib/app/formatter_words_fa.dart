@@ -1,7 +1,7 @@
 // T-056: the composition root builds the central formatters' words once from
 // the generated catalog (ADVISOR_REPLY-012 refinement 1, Action 3; KN-06).
 // `lib/core/` never imports `lib/design/`; this file is the one bridge.
-// The list order is table 9-4-c (FMX-01…FMX-08), checked by
+// The list order is table 9-4-c (FMX-01…FMX-09), checked by
 // `FormatterWords` and by test/app/formatter_words_fa_test.dart.
 
 import '../core/format/formatter_words.dart';
@@ -61,4 +61,5 @@ FormatterWords formatterWordsFa() => FormatterWords(
       tomorrow: CopyFa.fmx06Tomorrow,
       dateTime: CopyFa.fmx07,
       negativeSpoken: CopyFa.fmx08,
+      statusSpoken: CopyFa.fmx09,
     );
