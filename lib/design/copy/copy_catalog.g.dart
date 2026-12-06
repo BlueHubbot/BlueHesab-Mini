@@ -222,4 +222,10 @@ abstract final class CopyFa {
 
   /// FMX-09 · `fmx.09`
   static String fmx09({required String value, required String status}) => '${value}، ${status}';
+
+  /// FMX-10 · `fmx.10`
+  static String fmx10({required String previous, required String next}) => '${previous}؛ ${next}';
+
+  /// FMX-11 · `fmx.11`
+  static String fmx11({required String title, required String value}) => '${title}: ${value}';
 }

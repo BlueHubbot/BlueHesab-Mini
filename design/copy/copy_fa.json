@@ -82,6 +82,8 @@
     "fmx.06.tomorrow": "فردا",
     "fmx.07": "{date} ساعت {time}",
     "fmx.08": "منفی {amount}",
-    "fmx.09": "{value}، {status}"
+    "fmx.09": "{value}، {status}",
+    "fmx.10": "{previous}؛ {next}",
+    "fmx.11": "{title}: {value}"
   }
 }
