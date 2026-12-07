@@ -70,13 +70,14 @@ void main() {
     }
   });
 
-  testWidgets('worst (SGX-06): W-01…W-04 at every CA-02 step, compact, W-06, '
-      'W-01 at scale 2.0', (WidgetTester tester) async {
+  testWidgets('worst (SGX-06): W-01, W-02, W-04 at every CA-02 step, '
+      'compact, W-01 at scale 2.0', (WidgetTester tester) async {
     await tester.pumpWidget(const StyleGuideApp());
     await _tap(tester, 'sg.control.worst');
     final List<String> keys = sgComponentKeys(worst: true);
-    // 4 amounts x (6 steps + compact) + 2 cards.
-    expect(keys.length, 4 * (sgAmountSteps.length + 1) + 2);
+    // 3 IRR amounts x (6 steps + compact) + 1 card (W-03, W-06 wait for
+    // the non-IRR formatter).
+    expect(keys.length, 3 * (sgAmountSteps.length + 1) + 1);
     for (final String k in keys) {
       expect(_key(k), findsOneWidget, reason: k);
     }

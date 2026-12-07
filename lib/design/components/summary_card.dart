@@ -115,6 +115,20 @@ class SummaryProgress {
 int summaryWordCount(String title) =>
     title.trim().split(RegExp('[  ]+')).length;
 
+/// SC-04: whether a labelled support row keeps label and value on one line.
+/// The value never breaks (CA-02) and the label breaks only between words
+/// (CM-07), so the row is inline while the label's longest word, `space-2`
+/// and the value's natural width fit. Otherwise (large text scale, long
+/// amount) the label gets its own line and the value follows at `end`
+/// (T-061 interim, ESC-015). An unbounded width is always inline.
+bool summaryRowInline({
+  required double labelWordWidth,
+  required double valueWidth,
+  required double maxWidth,
+}) =>
+    !maxWidth.isFinite ||
+    labelWordWidth + DesignTokens.space2 + valueWidth <= maxWidth;
+
 /// SC-03: the hero number's role from the placement and the window width
 /// (HI-07): `homeBalance` → `display`; `moduleHero` → `title` in Compact and
 /// Medium, `heading` in Expanded and Large.
@@ -275,26 +289,101 @@ class SummaryCard extends StatelessWidget {
             softWrap: false,
             maxLines: 1,
           );
-    return ConstrainedBox(
-      // SC-04: a support row is at least one body-sm line (24) high.
-      constraints: BoxConstraints(minHeight: DesignTokens.textBodySm.line),
-      child: r.label == null
-          ? Align(alignment: AlignmentDirectional.centerStart, child: value)
-          : Row(
+    // SC-04: a support row is at least one body-sm line (24) high.
+    final BoxConstraints minLine =
+        BoxConstraints(minHeight: DesignTokens.textBodySm.line);
+    if (r.label == null) {
+      return ConstrainedBox(
+        constraints: minLine,
+        child: Align(alignment: AlignmentDirectional.centerStart, child: value),
+      );
+    }
+    final Widget label = Text(
+      r.label!,
+      maxLines: 2,
+      style: context.text.bodySm.copyWith(color: colors.textSecondary),
+    );
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints box) {
+        final bool inline = summaryRowInline(
+          labelWordWidth: _longestWordWidth(context, r.label!),
+          valueWidth: _valueWidth(context, r),
+          maxWidth: box.maxWidth,
+        );
+        if (inline) {
+          return ConstrainedBox(
+            constraints: minLine,
+            child: Row(
               children: <Widget>[
-                Expanded(
-                  child: Text(
-                    r.label!,
-                    maxLines: 2,
-                    style: context.text.bodySm
-                        .copyWith(color: colors.textSecondary),
-                  ),
-                ),
+                Expanded(child: label),
                 const SizedBox(width: DesignTokens.space2),
                 value,
               ],
             ),
+          );
+        }
+        // T-061 interim (ESC-015, AG-16): the value does not fit beside the
+        // label's longest word, so the label takes its own line(s) and the
+        // value follows at `end` with a bounded width, where CurrencyAmount
+        // applies its CA-02 ladder (unit below, then a smaller role).
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            ConstrainedBox(
+              constraints: minLine,
+              child: Align(
+                  alignment: AlignmentDirectional.centerStart, child: label),
+            ),
+            Align(alignment: AlignmentDirectional.centerEnd, child: value),
+          ],
+        );
+      },
     );
+  }
+
+  /// Width of the longest word of [label] in `body-sm` (CM-07: a label
+  /// breaks between words, never inside one).
+  static double _longestWordWidth(BuildContext context, String label) {
+    final TextStyle style =
+        DefaultTextStyle.of(context).style.merge(context.text.bodySm);
+    double widest = 0;
+    for (final String w in label.trim().split(RegExp('[  ]+'))) {
+      final double width = _textWidth(context, w, style);
+      if (width > widest) {
+        widest = width;
+      }
+    }
+    return widest;
+  }
+
+  /// Natural one-line width of the row's value: for money the first CA-02
+  /// step (number in tabular `body-sm`, `space-1`, unit in `caption`).
+  static double _valueWidth(BuildContext context, SummaryRowVM r) {
+    final TextStyle base = DefaultTextStyle.of(context).style;
+    final MoneyVM? m = r.money;
+    if (m == null) {
+      return _textWidth(
+          context, r.valueText!, base.merge(context.text.bodySm));
+    }
+    return _textWidth(
+            context,
+            BidiText.isolate(m.numberText, mode: BidiMode.ltr),
+            base.merge(context.text.tabular.bodySm)) +
+        DesignTokens.space1 +
+        _textWidth(context, m.unitText, base.merge(context.text.caption));
+  }
+
+  static double _textWidth(
+      BuildContext context, String text, TextStyle style) {
+    final TextPainter p = TextPainter(
+      text: TextSpan(text: text, style: style),
+      textDirection: Directionality.of(context),
+      textScaler: MediaQuery.textScalerOf(context),
+      maxLines: 1,
+    )..layout();
+    final double w = p.width;
+    p.dispose();
+    return w;
   }
 
   List<Widget> _heroChildren(BuildContext context, MoneyVM? money) {

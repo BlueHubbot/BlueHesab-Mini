@@ -14,6 +14,8 @@
 //   `worst` samples replace `normal` ones when SGX-06 is on (SG-03).
 // - Spacing only from tokens (TK-13, MC-06); amounts only `BigInt` minor
 //   units (MN-01).
+// - W-03 and W-06 wait for the multi-currency formatter (T-052 v0 formats
+//   IRR only).
 // - Group a) shows only the rows of each state table that exist: the ready
 //   state (T-057…T-060). Loading, error, empty, the compact tooltip (CA-06,
 //   7-16-6) and the focus ring (ESC-014 C) arrive with their packets.
@@ -47,10 +49,14 @@ const List<String> sgAmountSteps = <String>[
 ];
 
 /// The worst-case amounts of table 10-3-a `CurrencyAmount`, by row name.
+///
+/// W-03 (dollar) and the W-06 card (three currencies) are not here: the
+/// central formatter is IRR-only in v0 (T-052, `formatAmountNumber`), and a
+/// sample must not format money itself (CA-01). They arrive with the
+/// multi-currency formatter.
 List<(String, FixtureAmount)> sgWorstAmounts() => <(String, FixtureAmount)>[
       ('w01', WorstSet.w01),
       ('w02', WorstSet.w02),
-      ('w03', WorstSet.w03),
       ('w04', WorstSet.w04),
     ];
 
@@ -71,7 +77,6 @@ List<String> sgComponentKeys({required bool worst}) {
         'sg.CurrencyAmount.$row.$step.$set',
       'sg.CurrencyAmount.$row.compact.$set',
     ],
-    'sg.SummaryCard.multiCurrency.$set',
     'sg.SummaryCard.w01Scale2.$set',
   ];
 }
@@ -276,25 +281,9 @@ class SgComponents extends StatelessWidget {
       ];
     }
 
-    // IN-7: hero = the first currency, at most two unlabelled rows for the
-    // second and third, no income/expense rows, no cross-currency sum.
-    final List<FixtureAmount> three = WorstSet.w06ThreeCurrencies;
+    // W-06 (IN-7 multi-currency card) waits for the non-IRR formatter
+    // (see [sgWorstAmounts]).
     return <Widget>[
-      _sample(
-        context,
-        'sg.SummaryCard.multiCurrency.worst',
-        SummaryCard.hero(
-          joins: joins,
-          placement: SummaryPlacement.homeBalance,
-          label: CopyFa.hmx03LabelByCurrency,
-          hero: HeroValue.money(minor: three.first.minor, format: format),
-          rows: <SummaryRowVM>[
-            for (final FixtureAmount a in three.skip(1))
-              SummaryRowVM.money(money: toman(_money(a))),
-          ],
-        ),
-        stretch: true,
-      ),
       _sample(
         context,
         'sg.SummaryCard.w01Scale2.worst',
