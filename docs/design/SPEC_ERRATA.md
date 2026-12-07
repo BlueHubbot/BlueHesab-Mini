@@ -1,6 +1,6 @@
 # Spec Errata — known gaps in the UI constitution (v1)
 
-**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18, SE-19, SE-20, SE-21 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
+**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18, SE-19, SE-20, SE-21, SE-22 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
 
 ## خلاصه‌ی فارسی
 - در بازبینی نهایی، **۱۲ مورد** در متن قانون اساسی UI پیدا شد: **۱۰ مورد نیازمند اصلاح یا ثبت** (SE-01…06، 08، 09، 11، 12) و **۲ مورد اطلاعاتی** (SE-07، SE-10). هیچ‌کدام مانع شروع spike نیست؛ سه مورد با اهمیت متوسط (SE-04، SE-08، SE-09) و یک مورد کم‌اهمیت که از اولین اجرای برنامه دیده می‌شود (SE-12) پیش از کار QuickAdd/خانه/fixtureها باید بسته شوند.
@@ -37,6 +37,7 @@
 | SE-19 | gap | low | 03 · DT-05 names table, MN-03, MN-04; 07-4 · CA-05 ↔ 09 · CM-10 header, KN-02, WR-08; 11 · MC-17 | before the central formatters output words (static Home page HM-01, HM-03; `CurrencyAmount`) | CLOSED (spec amended in T-054; ESC-012 → ADVISOR_REPLY-012) |
 | SE-20 | gap | low | 07-4 · CA-02, CA-04, CA-05 ↔ 07-1 · CM-11; 01 · VI-20; 07-16-7 · NC-08, NC-09; 07-5 · SC-06 | before the first page passes a `critical` amount (budget, M2) | CLOSED (spec amended in T-058; ESC-013 → ADVISOR_REPLY-013) |
 | SE-21 | contradiction + gap | low | 07-5 · SC-01, SC-09, SC-07 state table ↔ 02 · table 2-5 `card-padding`, 2-6 focus ring; 09 · KN-03; 02 · MO-01 / TK-13 | before the static Home page is shown at GTX-01 on desktop widths | OPEN (A and B amended in T-060; C waits for the token ADR, AX-07, D3; ESC-014 → ADVISOR_REPLY-014) |
+| SE-22 | gap | low | 07-5 · SC-04 ↔ 07-4 · CA-02; 07-1 · CM-07; 05 · HI-09; 04 · TY-05; table 10-3-a | before the static Home page is offered at GTX-01 | CLOSED (spec amended in T-062; ESC-015 → ADVISOR_REPLY-015) |
 
 Line numbers are those of the files at the date above; search the quoted text if a file has moved.
 
@@ -162,6 +163,12 @@ Line numbers are those of the files at the date above; search the quoted text if
 - **Evidence:** A) SC-01 and the 7-5 height table give `space-4` on all sides; table 2-5 gives `card-padding` 24 in Expanded and Large. B) SC-09 joins the label parts with «؛ » and a row as «label: value», but section 9 had no row for either and KN-03 forbids literals in code. C) the 7-5 state table and 2-6 give a focus layer 0.10 and a 2px ring with 2px offset; neither is a token (TK-13). Found by T-059, raised as ESC-014, decided by ADVISOR_REPLY-014 (D2: A1, B1 generalised; C needs a token ADR, D3).
 - **Amended (T-060):** A — SC-01 sentence: `card-padding` is not used in SummaryCard, padding is `space-4` at every window class; a note under table 2-5 says `card-padding` is for cards without their own component rule. B — rows FMX-10 «{قبلی}؛ {بعدی}» (left fold over the SC-09 parts) and FMX-11 «{عنوان}: {مقدار}» (labelled part) in table 9-4-c, with a sentence in its intro; KN-02 gains `{قبلی}` ← `previous` and `{بعدی}` ← `next`; SC-09 names both rows and says the parent passes them as the typed `joins` prop (KN-06).
 - **Interim for C (AG-16, ADVISOR_REPLY-014):** SummaryCard ships without the focus layer and ring; hover and pressed MAY use the existing `state-opacity` hover/pressed tokens. Close C when the token ADR (`state-opacity.focus-layer` 0.10, `focus-ring-width` 2, `focus-ring-offset` 2, AX-07 single PR) is accepted or rejected, and Builder-UI has added the focus layer and ring to SummaryCard (SC-07).
+
+### SE-22 · `SummaryCard` support row when label and value do not fit on one line
+- **Evidence:** SC-04 puts the label at `start` (up to two lines, CM-07) and the value at `end`, and says the value never breaks (CA-02); CA-02's ladder needs a bounded width, but beside the label the value has none. At text scale 2.0 in Compact (HI-09, TY-05, table 10-3-a) the HM-03 row «درآمد این ماه / ۱۲٬۰۰۰٬۰۰۰ تومان» overflowed by 148 px (T-061 CI). Raised as ESC-015, decided by ADVISOR_REPLY-015 (D2, Decision A).
+- **Amended (T-062):** SC-04 — stack rule: when the label's longest word + `space-2` + the value's natural width (number + `space-1` + unit) do not fit, the label takes its own line(s) at `start` and the value follows directly on the next line at `end` with the row's full width, then CA-02 applies; no new gap or token; inline layout unchanged when it fits; unlabelled rows unaffected; width-driven only. SC-10 gains item 7 (scale 2.0 stacks without overflow at 360, scale 1.0 inline) and the scale-2.0 worst-case golden includes a stacked row. Code shipped in T-061 (`summaryRowInline`, stacked branch of `_row`).
+- **Follow-ups (not part of this erratum):** ADVISOR_REPLY-015 Action 3 — the stacked row in the scale-2.0 golden in the four direction × theme combinations, with the golden packet.
+- **Interim rule:** none (closed by the same PR that amended the spec).
 
 ## Closing checklist (per erratum)
 1. Request recorded (AGX-01) and answered (AG-16); 2. the spec text amended in a PR that names the erratum ID; 3. `docs_check --strict` and the self-test pass; 4. tokens untouched or their checksum regenerated through an ADR (AX-02); 5. this table row set to `CLOSED` with the PR link; 6. interim rule deleted.
