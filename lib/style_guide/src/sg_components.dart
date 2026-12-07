@@ -300,7 +300,7 @@ class SgComponents extends StatelessWidget {
         'sg.SummaryCard.w01Scale2.worst',
         MediaQuery(
           data: MediaQuery.of(context).copyWith(
-              textScaler: TextScaler.linear(sgTextScaleMax / sgTextScaleOne)),
+              textScaler: const TextScaler.linear(sgTextScaleMax / sgTextScaleOne)),
           child: SummaryCard.hero(
             joins: joins,
             placement: SummaryPlacement.homeBalance,
