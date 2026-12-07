@@ -5,14 +5,24 @@
 // and unit fit 328px in `display`, so CA-02 keeps one line); texts are Latin (MC-17 applies to lib/, and the
 // catalog has no rows for these fixtures).
 
+import 'package:bluehesab_mini/app/label_joins_fa.dart';
 import 'package:bluehesab_mini/core/format/money_vm.dart';
 import 'package:bluehesab_mini/design/components/currency_amount.dart';
+import 'package:bluehesab_mini/design/components/label_joins.dart';
 import 'package:bluehesab_mini/design/components/summary_card.dart';
 import 'package:bluehesab_mini/design/theme/app_colors.dart';
 import 'package:bluehesab_mini/design/tokens/design_tokens.g.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+// Latin test joins with separators that differ from the catalog's, so each
+// expectation shows which of FMX-10 / FMX-11 built which part (T-060).
+String _list({required String previous, required String next}) =>
+    '$previous | $next';
+String _labelled({required String title, required String value}) =>
+    '$title = $value';
+const LabelJoins joins = LabelJoins(list: _list, labelled: _labelled);
 
 MoneyVM latin(String number, {String unit = 'IRR', String spoken = 'amount'}) =>
     MoneyVM(numberText: number, unitText: unit, spokenText: spoken);
@@ -80,6 +90,7 @@ void main() {
     test('three rows', () {
       expect(
         () => SummaryCard.hero(
+          joins: joins,
           placement: SummaryPlacement.homeBalance,
           label: 'Total',
           hero: moneyHero('1'),
@@ -90,19 +101,20 @@ void main() {
     });
 
     test('a four-word title; NBSP splits, ZWNJ does not', () {
-      expect(() => SummaryCard.number(title: 'one two three four', value: moneyHero('1')),
+      expect(() => SummaryCard.number(joins: joins, title: 'one two three four', value: moneyHero('1')),
           throwsAssertionError);
-      expect(() => SummaryCard.number(title: 'one two three four', value: moneyHero('1')),
+      expect(() => SummaryCard.number(joins: joins, title: 'one two three four', value: moneyHero('1')),
           throwsAssertionError);
       expect(summaryWordCount('one‌two three four'), 3);
       expect(summaryWordCount('  one two three '), 3);
-      expect(SummaryCard.number(title: 'one two three', value: moneyHero('1')),
+      expect(SummaryCard.number(joins: joins, title: 'one two three', value: moneyHero('1')),
           isA<SummaryCard>());
     });
 
     test('fraction above 1 without statusText', () {
       expect(
         () => SummaryCard.number(
+          joins: joins,
           title: 'Spent',
           value: moneyHero('1'),
           progress: const SummaryProgress(fraction: 1.2, semanticLabel: 'p'),
@@ -111,6 +123,7 @@ void main() {
       );
       expect(
         SummaryCard.number(
+          joins: joins,
           title: 'Spent',
           value: moneyHero('1'),
           progress: const SummaryProgress(
@@ -123,6 +136,7 @@ void main() {
     test('an unlabelled row beside a labelled one; finePrint with labels', () {
       expect(
         () => SummaryCard.hero(
+          joins: joins,
           placement: SummaryPlacement.homeBalance,
           label: 'Total',
           hero: moneyHero('1'),
@@ -132,6 +146,7 @@ void main() {
       );
       expect(
         () => SummaryCard.hero(
+          joins: joins,
           placement: SummaryPlacement.homeBalance,
           label: 'Total',
           hero: moneyHero('1'),
@@ -148,6 +163,7 @@ void main() {
         {int rows = 0, bool fine = false, double window = 360}) async {
       await tester.pumpWidget(host(
         SummaryCard.hero(
+          joins: joins,
           placement: placement,
           label: 'Total',
           hero: moneyHero('1,250'),
@@ -201,6 +217,7 @@ void main() {
         SummaryProgress? progress,
       }) async {
         await tester.pumpWidget(host(SummaryCard.number(
+          joins: joins,
           title: 'Spent',
           value: moneyHero('9,000'),
           comparisonText: comparison,
@@ -233,6 +250,7 @@ void main() {
         final TokenColors c = DesignTokens.colorsByTheme[theme]!;
         await tester.pumpWidget(host(
           SummaryCard.hero(
+            joins: joins,
             placement: SummaryPlacement.homeBalance,
             label: 'Total',
             hero: moneyHero('1,250'),
@@ -286,6 +304,7 @@ void main() {
         (WidgetTester tester) async {
       const TokenColors c = DesignTokens.colorsIvory;
       await tester.pumpWidget(host(SummaryCard.number(
+        joins: joins,
         title: 'Spent',
         value: moneyHero('9,000'),
         comparisonText: '12% less',
@@ -303,6 +322,7 @@ void main() {
     testWidgets('count hero: number and unit, key present',
         (WidgetTester tester) async {
       await tester.pumpWidget(host(SummaryCard.hero(
+        joins: joins,
         placement: SummaryPlacement.moduleHero,
         label: 'Tasks',
         hero: const HeroValue.count(
@@ -320,6 +340,7 @@ void main() {
     testWidgets('one hero number, two unlabelled rows, the fine print',
         (WidgetTester tester) async {
       await tester.pumpWidget(host(SummaryCard.hero(
+        joins: joins,
         placement: SummaryPlacement.homeBalance,
         label: 'By currency',
         hero: moneyHero('1,250'),
@@ -349,6 +370,7 @@ void main() {
       final SemanticsHandle h = tester.ensureSemantics();
       int taps = 0;
       await tester.pumpWidget(host(SummaryCard.hero(
+        joins: joins,
         placement: SummaryPlacement.homeBalance,
         label: 'Total',
         hero: moneyHero('1,250'),
@@ -373,6 +395,7 @@ void main() {
         (WidgetTester tester) async {
       final SemanticsHandle h = tester.ensureSemantics();
       await tester.pumpWidget(host(SummaryCard.hero(
+        joins: joins,
         placement: SummaryPlacement.homeBalance,
         label: 'Total',
         hero: moneyHero('1,250'),
@@ -386,10 +409,11 @@ void main() {
   });
 
   group('SC-09 Semantics; ADVISOR_REPLY-013 Action 4', () {
-    testWidgets('one node, parts in order (interim join, ESC-014 item B)',
+    testWidgets('one node, parts in order, joined by FMX-10 / FMX-11 (SE-21)',
         (WidgetTester tester) async {
       final SemanticsHandle h = tester.ensureSemantics();
       await tester.pumpWidget(host(SummaryCard.hero(
+        joins: joins,
         placement: SummaryPlacement.homeBalance,
         label: 'Total',
         hero: moneyHero('125,000', spoken: 'hero spoken'),
@@ -400,7 +424,7 @@ void main() {
       )));
       expect(
         cardLabel(tester),
-        'Total\nhero spoken\nIncome\nincome spoken\nExpense\nexpense spoken',
+        'Total | hero spoken | Income = income spoken | Expense = expense spoken',
       );
       expect(find.bySemanticsLabel('Income'), findsNothing);
       h.dispose();
@@ -410,6 +434,7 @@ void main() {
         (WidgetTester tester) async {
       final SemanticsHandle h = tester.ensureSemantics();
       await tester.pumpWidget(host(SummaryCard.number(
+        joins: joins,
         title: 'Spent',
         value: moneyHero('9,000', spoken: 'value spoken'),
         comparisonText: '12% more',
@@ -417,12 +442,47 @@ void main() {
             fraction: 1.4, semanticLabel: '140% used', statusText: 'over budget'),
       )));
       final String label = cardLabel(tester);
-      expect(label, 'Spent\nvalue spoken\n12% more\n140% used\nover budget');
+      expect(label, 'Spent | value spoken | 12% more | 140% used | over budget');
       expect('over budget'.allMatches(label), hasLength(1));
       expect(find.text('over budget'), findsOneWidget);
       final TextStyle status = styleOf(tester, 'over budget');
       expect(status.color, DesignTokens.colorsIvory.danger);
       expect(status.fontSize, DesignTokens.textBodySm.size);
+      h.dispose();
+    });
+  });
+
+  group('SC-09 joins from the catalog (T-060; FMX-10, FMX-11; KN-06)', () {
+    test('LabelJoins.join folds left in order', () {
+      expect(joins.join(<String>[]), '');
+      expect(joins.join(<String>['a']), 'a');
+      expect(joins.join(<String>['a', 'b', 'c']), 'a | b | c');
+    });
+
+    test('labelJoinsFa() is FMX-10 and FMX-11', () {
+      final LabelJoins fa = labelJoinsFa();
+      expect(fa.join(<String>['a', 'b', 'c']), 'a\u061B b\u061B c');
+      expect(fa.labelled(title: 'Income', value: 'x'), 'Income: x');
+    });
+
+    testWidgets('a hero card with the Persian joins', (WidgetTester tester) async {
+      final SemanticsHandle h = tester.ensureSemantics();
+      await tester.pumpWidget(host(SummaryCard.hero(
+        placement: SummaryPlacement.homeBalance,
+        label: 'Total',
+        hero: moneyHero('125,000', spoken: 'hero spoken'),
+        joins: labelJoinsFa(),
+        rows: <SummaryRowVM>[
+          row('Income', '9,000', spoken: 'income spoken'),
+          row('Expense', '4,000', spoken: 'expense spoken'),
+        ],
+      )));
+      expect(
+        cardLabel(tester),
+        'Total\u061B hero spoken\u061B Income: income spoken\u061B '
+        'Expense: expense spoken',
+      );
+      expect(cardLabel(tester), isNot(contains('\n')));
       h.dispose();
     });
   });
@@ -443,6 +503,7 @@ void main() {
       for (final TextDirection dir in TextDirection.values) {
         await tester.pumpWidget(host(
           SummaryCard.number(
+            joins: joins,
             title: 'Spent',
             value: moneyHero('9,000'),
             progress: const SummaryProgress(fraction: 0.25, semanticLabel: 'p'),

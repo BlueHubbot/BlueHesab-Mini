@@ -120,4 +120,12 @@ void main() {
     expect(CopyFa.fmx09(value: 'منفی ۱۲۵٬۰۰۰ تومان', status: 'بیش از بودجه'),
         'منفی ۱۲۵٬۰۰۰ تومان، بیش از بودجه');
   });
+
+  test('FMX-10 and FMX-11 are the SC-09 joins (KN-03, SE-21)', () {
+    // SC-09: parts joined with «؛ », a labelled row as «label: value».
+    expect(CopyFa.fmx10(previous: 'موجودی', next: '۱۲۵٬۰۰۰ تومان'),
+        'موجودی؛ ۱۲۵٬۰۰۰ تومان');
+    expect(CopyFa.fmx11(title: 'درآمد', value: '۲۰٬۰۰۰ تومان'),
+        'درآمد: ۲۰٬۰۰۰ تومان');
+  });
 }

@@ -10,18 +10,16 @@
 // ring (2-6, MO-01; ESC-014 item C), the direction icon of a tappable hero
 // (2-7, ADR-UI-005) and goldens.
 //
-// ESC-014 item B (interim, AG-16): SC-09 joins the label parts with «؛ » and
-// a row as «label: value», but section 9 has no catalog row for either join
-// and KN-03 forbids literals; until the Advisor answers, the parts are joined
-// with a line break, which screen readers read as a pause.
-//
-// ESC-014 item A (interim, AG-16): SC-01 padding `space-4` on all sides (the
-// 7-5 height table assumes it in every layout class), not the layout token
-// `card-padding` (24 in Expanded and Large, 2-5).
+// T-060 (ESC-014 → ADVISOR_REPLY-014, SE-21): SC-09 joins the label parts
+// with FMX-10 and a labelled row with FMX-11, both passed in as [LabelJoins]
+// by the parent (KN-03, KN-06); SC-01 padding is `space-4` on all sides at
+// every window class, never `card-padding` (decision A1). The focus layer and
+// ring wait for the token ADR (decision C, D3).
 
 import 'package:bluehesab_mini/core/format/money_vm.dart';
 import 'package:bluehesab_mini/design/components/bidi_text.dart';
 import 'package:bluehesab_mini/design/components/currency_amount.dart';
+import 'package:bluehesab_mini/design/components/label_joins.dart';
 import 'package:bluehesab_mini/design/text/app_text.dart';
 import 'package:bluehesab_mini/design/theme/app_colors.dart';
 import 'package:bluehesab_mini/design/tokens/design_tokens.g.dart';
@@ -150,6 +148,7 @@ class SummaryCard extends StatelessWidget {
     required SummaryPlacement this.placement,
     required String this.label,
     required HeroValue this.hero,
+    required this.joins,
     this.rows = const <SummaryRowVM>[],
     this.finePrint,
     this.onTap,
@@ -172,6 +171,7 @@ class SummaryCard extends StatelessWidget {
     super.key,
     required String this.title,
     required HeroValue value,
+    required this.joins,
     this.comparisonText,
     this.progress,
     this.onTap,
@@ -201,6 +201,9 @@ class SummaryCard extends StatelessWidget {
   final String? comparisonText;
   final SummaryProgress? progress;
 
+  /// SC-09 label joins (FMX-10, FMX-11) from the composition root (KN-06).
+  final LabelJoins joins;
+
   /// Non-null only when the card has a detail page (SC-07, HI-05).
   final VoidCallback? onTap;
 
@@ -216,19 +219,21 @@ class SummaryCard extends StatelessWidget {
         CountHero(:final String spokenText) => spokenText,
       };
 
-  /// SC-09: label or title; the main number's spoken value; each row; the
-  /// comparison; the progress label and status; the fine print. Interim join
-  /// (ESC-014 item B): a line break.
-  String _semanticsLabel(MoneyVM? money) => <String>[
+  /// SC-09: label or title; the main number's spoken value; each row (FMX-11
+  /// when labelled); the comparison; the progress label and status; the fine
+  /// print; folded left with FMX-10.
+  String _semanticsLabel(MoneyVM? money) => joins.join(<String>[
         (_isHero ? label : title)!,
         _heroSpoken(money),
         for (final SummaryRowVM r in rows)
-          r.label == null ? r.spoken : '${r.label}\n${r.spoken}',
+          r.label == null
+              ? r.spoken
+              : joins.labelled(title: r.label!, value: r.spoken),
         if (comparisonText != null) comparisonText!,
         if (progress != null) progress!.semanticLabel,
         if (progress?.statusText != null) progress!.statusText!,
         if (finePrint != null) finePrint!,
-      ].join('\n');
+      ]);
 
   Widget _heroNumber(BuildContext context, MoneyVM? money, TextStyle role) {
     const Key key = ValueKey<String>('summary-hero-number');
