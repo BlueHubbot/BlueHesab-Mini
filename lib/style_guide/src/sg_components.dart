@@ -1,0 +1,321 @@
+// T-061: the Style Guide «کامپوننت‌ها» section (SG-05, SGX-09) with the
+// table 10-3-a samples of the components built so far, in table 7-0 order:
+// `CurrencyAmount` (7-4) and `SummaryCard` (7-5).
+//
+// Rules this file follows:
+// - Real components and the real central formatter (`MoneyFormatter` with
+//   `formatterWordsFa()`; CA-01, SC-08), never the page's temporary
+//   `sgTomanNumber`. W-04 is shown in rial as table 10-2-t states it.
+// - The section is wrapped in a `ThemeData` that carries only `AppColors` of
+//   the selected theme, so the components read `context.colors` (TK-03).
+//   The app's ThemeData file is ADR-UI-007's (not written); this is a local
+//   carrier on a development page (SG-02).
+// - Every sample has the key `sg.<Component>.<row>.<dataset>` (SG-06);
+//   `worst` samples replace `normal` ones when SGX-06 is on (SG-03).
+// - Spacing only from tokens (TK-13, MC-06); amounts only `BigInt` minor
+//   units (MN-01).
+// - Group a) shows only the rows of each state table that exist: the ready
+//   state (T-057…T-060). Loading, error, empty, the compact tooltip (CA-06,
+//   7-16-6) and the focus ring (ESC-014 C) arrive with their packets.
+
+import 'package:bluehesab_mini/app/formatter_words_fa.dart';
+import 'package:bluehesab_mini/app/label_joins_fa.dart';
+import 'package:bluehesab_mini/core/format/money_vm.dart';
+import 'package:bluehesab_mini/core/format/number_formatter.dart';
+import 'package:bluehesab_mini/core/money/money.dart';
+import 'package:bluehesab_mini/design/components/currency_amount.dart';
+import 'package:bluehesab_mini/design/components/label_joins.dart';
+import 'package:bluehesab_mini/design/components/summary_card.dart';
+import 'package:bluehesab_mini/design/copy/copy_catalog.g.dart';
+import 'package:bluehesab_mini/design/text/app_text.dart';
+import 'package:bluehesab_mini/design/theme/app_colors.dart';
+import 'package:bluehesab_mini/design/tokens/design_tokens.g.dart';
+import 'package:bluehesab_mini/fixtures/app_fixtures.dart';
+import 'package:flutter/material.dart';
+
+import 'sg_text.dart';
+
+/// The CA-02 ladder steps, by name, used for the W-01…W-04 samples
+/// (table 10-3-a: «در هر پله‌ی اندازه»).
+const List<String> sgAmountSteps = <String>[
+  'display',
+  'heading',
+  'title',
+  'titleSm',
+  'body',
+  'bodySm',
+];
+
+/// The worst-case amounts of table 10-3-a `CurrencyAmount`, by row name.
+List<(String, FixtureAmount)> sgWorstAmounts() => <(String, FixtureAmount)>[
+      ('w01', WorstSet.w01),
+      ('w02', WorstSet.w02),
+      ('w03', WorstSet.w03),
+      ('w04', WorstSet.w04),
+    ];
+
+/// Every SG-06 key of the components section for [worst] (tests use it).
+List<String> sgComponentKeys({required bool worst}) {
+  final String set = worst ? 'worst' : 'normal';
+  if (!worst) {
+    return <String>[
+      'sg.CurrencyAmount.display.$set',
+      'sg.CurrencyAmount.body.$set',
+      'sg.CurrencyAmount.zero.$set',
+      'sg.SummaryCard.ready.$set',
+    ];
+  }
+  return <String>[
+    for (final (String row, FixtureAmount _) in sgWorstAmounts()) ...<String>[
+      for (final String step in sgAmountSteps)
+        'sg.CurrencyAmount.$row.$step.$set',
+      'sg.CurrencyAmount.$row.compact.$set',
+    ],
+    'sg.SummaryCard.multiCurrency.$set',
+    'sg.SummaryCard.w01Scale2.$set',
+  ];
+}
+
+/// The Style Guide components section.
+class SgComponents extends StatelessWidget {
+  /// [theme] is a token theme id; [latinDigits] is SGX-05; [worst] SGX-06.
+  const SgComponents({
+    super.key,
+    required this.theme,
+    required this.latinDigits,
+    required this.worst,
+    required this.layout,
+  });
+
+  final String theme;
+  final bool latinDigits;
+  final bool worst;
+  final TokenLayout layout;
+
+  MoneyFormatter _formatter(RialDisplayUnit unit) => MoneyFormatter(
+        unit: unit,
+        digits: latinDigits ? DigitSet.latin : DigitSet.persian,
+        words: formatterWordsFa(),
+      );
+
+  static Money _money(FixtureAmount a) =>
+      Money(a.minor, Currency.fromCode(a.currency)!);
+
+  /// W-04 is the rial ceiling and is shown in rial (table 10-2-t); every
+  /// other IRR sample uses the DS-01 unit, toman.
+  MoneyVM _vm(String row, FixtureAmount a) =>
+      _formatter(row == 'w04' ? RialDisplayUnit.rial : RialDisplayUnit.toman)(
+          _money(a));
+
+  @override
+  Widget build(BuildContext context) {
+    final TokenColors c = DesignTokens.colorsByTheme[theme]!;
+    return Theme(
+      data: ThemeData(extensions: <ThemeExtension<dynamic>>[AppColors(c)]),
+      child: Builder(
+        builder: (BuildContext context) => Column(
+          key: const ValueKey<String>('sg.section.components'),
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Text(sgxComponents,
+                key: const ValueKey<String>('sg.section.components.title'),
+                style: context.text.titleSm.copyWith(color: c.textPrimary)),
+            SizedBox(height: layout.cardGap),
+            _subsection(context, c, 'CurrencyAmount', _currencyAmount(context)),
+            SizedBox(height: layout.cardGap),
+            _subsection(context, c, 'SummaryCard', _summaryCard(context)),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// One subsection per component; its title is the class name in an LTR
+  /// island (SG-04, SG-05, WR-09).
+  Widget _subsection(
+      BuildContext context, TokenColors c, String name, List<Widget> samples) {
+    return DecoratedBox(
+      key: ValueKey<String>('sg.component.$name'),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border.all(color: c.border),
+        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+      ),
+      child: Padding(
+        padding: EdgeInsets.all(layout.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: <Widget>[
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Text(name,
+                  style: context.text.titleSm.copyWith(color: c.textPrimary)),
+            ),
+            for (final Widget s in samples) ...<Widget>[
+              const SizedBox(height: DesignTokens.space3),
+              s,
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// A sample with its SG-06 key; the key is also shown as a caption in an
+  /// LTR island so the owner can name what he sees.
+  /// Amounts keep their own width ([stretch] false); cards take the
+  /// subsection's width.
+  Widget _sample(BuildContext context, String key, Widget child,
+      {bool stretch = false}) {
+    final Widget keyed = KeyedSubtree(key: ValueKey<String>(key), child: child);
+    final TokenColors c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Text(key,
+              style: context.text.caption.copyWith(color: c.textSecondary)),
+        ),
+        const SizedBox(height: DesignTokens.space1),
+        if (stretch)
+          keyed
+        else
+          Align(alignment: AlignmentDirectional.centerStart, child: keyed),
+      ],
+    );
+  }
+
+  TextStyle _step(BuildContext context, String step) => switch (step) {
+        'display' => context.text.display,
+        'heading' => context.text.heading,
+        'title' => context.text.title,
+        'titleSm' => context.text.titleSm,
+        'body' => context.text.body,
+        _ => context.text.bodySm,
+      };
+
+  // ---- CurrencyAmount (7-4; table 10-3-a row 3) ---------------------------
+
+  List<Widget> _currencyAmount(BuildContext context) {
+    if (!worst) {
+      final FixtureStatedTotals t = normalSet.statedTotals!;
+      final FixtureAmount lunch = normalSet.transactions.first.amount;
+      return <Widget>[
+        _sample(
+            context,
+            'sg.CurrencyAmount.display.normal',
+            CurrencyAmount(
+                money: _vm('total', t.totalBalance),
+                role: context.text.display)),
+        _sample(
+            context,
+            'sg.CurrencyAmount.body.normal',
+            CurrencyAmount(
+                money: _vm('lunch', lunch), role: context.text.body)),
+        _sample(
+            context,
+            'sg.CurrencyAmount.zero.normal',
+            CurrencyAmount(
+                money: _vm('zero', FixtureAmount.toman('0')),
+                role: context.text.body)),
+      ];
+    }
+    return <Widget>[
+      for (final (String row, FixtureAmount a) in sgWorstAmounts()) ...<Widget>[
+        for (final String step in sgAmountSteps)
+          _sample(
+              context,
+              'sg.CurrencyAmount.$row.$step.worst',
+              CurrencyAmount(money: _vm(row, a), role: _step(context, step))),
+        // MN-04, CA-06: the compact number with the exact spoken text; the
+        // tooltip with the exact number arrives with 7-16-6.
+        _sample(
+            context,
+            'sg.CurrencyAmount.$row.compact.worst',
+            CurrencyAmount(
+                money: _formatter(row == 'w04'
+                        ? RialDisplayUnit.rial
+                        : RialDisplayUnit.toman)
+                    .compact(_money(a))
+                    .money,
+                role: context.text.body)),
+      ],
+    ];
+  }
+
+  // ---- SummaryCard (7-5; table 10-3-a row 4; HM-03, IN-7) -----------------
+
+  List<Widget> _summaryCard(BuildContext context) {
+    final LabelJoins joins = labelJoinsFa();
+    final MoneyFormatter toman = _formatter(RialDisplayUnit.toman);
+    MoneyVM format(BigInt minor) => toman(Money.rial(minor));
+
+    if (!worst) {
+      final FixtureStatedTotals t = normalSet.statedTotals!;
+      return <Widget>[
+        _sample(
+          context,
+          'sg.SummaryCard.ready.normal',
+          SummaryCard.hero(
+            joins: joins,
+            placement: SummaryPlacement.homeBalance,
+            label: CopyFa.hmx03Label,
+            hero: HeroValue.money(minor: t.totalBalance.minor, format: format),
+            rows: <SummaryRowVM>[
+              SummaryRowVM.money(
+                  label: CopyFa.hmx03MonthIncome,
+                  money: toman(_money(t.monthIncome))),
+              SummaryRowVM.money(
+                  label: CopyFa.hmx03MonthExpense,
+                  money: toman(_money(t.monthExpense))),
+            ],
+          ),
+          stretch: true,
+        ),
+      ];
+    }
+
+    // IN-7: hero = the first currency, at most two unlabelled rows for the
+    // second and third, no income/expense rows, no cross-currency sum.
+    final List<FixtureAmount> three = WorstSet.w06ThreeCurrencies;
+    return <Widget>[
+      _sample(
+        context,
+        'sg.SummaryCard.multiCurrency.worst',
+        SummaryCard.hero(
+          joins: joins,
+          placement: SummaryPlacement.homeBalance,
+          label: CopyFa.hmx03LabelByCurrency,
+          hero: HeroValue.money(minor: three.first.minor, format: format),
+          rows: <SummaryRowVM>[
+            for (final FixtureAmount a in three.skip(1))
+              SummaryRowVM.money(money: toman(_money(a))),
+          ],
+        ),
+        stretch: true,
+      ),
+      _sample(
+        context,
+        'sg.SummaryCard.w01Scale2.worst',
+        MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+              textScaler: TextScaler.linear(sgTextScaleMax / sgTextScaleOne)),
+          child: SummaryCard.hero(
+            joins: joins,
+            placement: SummaryPlacement.homeBalance,
+            label: CopyFa.hmx03Label,
+            hero: HeroValue.money(minor: WorstSet.w01.minor, format: format),
+          ),
+        ),
+        stretch: true,
+      ),
+    ];
+  }
+}
+
+/// Text scale 2.0 of table 10-3-a, in the percent units of SG-03.
+const int sgTextScaleMax = 200;
+
+/// Text scale 1.0 in percent.
+const int sgTextScaleOne = 100;

@@ -5,8 +5,9 @@
 // SG-02: development page. It is reached only through its own entry point
 // (`style_guide_main.dart`, the web demo); `lib/main.dart` and the release
 // app never import this folder.
-// Only tokens: no component of table 7-0 exists yet, so the components and
-// motion sections (SGX-07, SGX-08) are not here.
+// T-061: the components section (SGX-09, SG-05…SG-07) follows the tokens
+// section, with the components built so far (`src/sg_components.dart`). The
+// motion section (SGX-07, SGX-08) is not here yet.
 
 import 'package:bluehesab_mini/design/tokens/design_tokens.g.dart';
 import 'package:bluehesab_mini/fixtures/app_fixtures.dart';
@@ -14,6 +15,7 @@ import 'package:flutter/material.dart';
 
 import 'src/sg_amount_formatter.dart';
 import 'src/sg_color_table.dart';
+import 'src/sg_components.dart';
 import 'src/sg_contrast.dart';
 import 'src/sg_text.dart';
 import 'src/sg_type.dart';
@@ -120,6 +122,13 @@ class _StyleGuidePageState extends State<StyleGuidePage> {
         _card(c, layout, 'elevation', _elevation(c)),
         cardGap,
         _card(c, layout, 'amount', _amount(c)),
+        sectionGap,
+        SgComponents(
+          theme: _theme,
+          latinDigits: _latin,
+          worst: _worst,
+          layout: layout,
+        ),
       ],
     );
   }
