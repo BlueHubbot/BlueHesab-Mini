@@ -535,4 +535,72 @@ void main() {
       }
     });
   });
+
+  group('SC-04 row at large text scale (T-061 interim, ESC-015)', () {
+    test('summaryRowInline: fits, does not fit, unbounded', () {
+      expect(
+          summaryRowInline(labelWordWidth: 50, valueWidth: 100, maxWidth: 200),
+          isTrue);
+      expect(
+          summaryRowInline(
+              labelWordWidth: 50,
+              valueWidth: 200 - 50 - DesignTokens.space2,
+              maxWidth: 200),
+          isTrue);
+      expect(
+          summaryRowInline(
+              labelWordWidth: 50,
+              valueWidth: 200 - 50 - DesignTokens.space2 + 1,
+              maxWidth: 200),
+          isFalse);
+      expect(
+          summaryRowInline(
+              labelWordWidth: 500, valueWidth: 500, maxWidth: double.infinity),
+          isTrue);
+    });
+
+    testWidgets('scale 1.0: label and value share one line',
+        (WidgetTester tester) async {
+      await tester.pumpWidget(host(SummaryCard.hero(
+        joins: joins,
+        placement: SummaryPlacement.homeBalance,
+        label: 'Total',
+        hero: moneyHero('1'),
+        rows: <SummaryRowVM>[row('In', '12,000,000')],
+      )));
+      expect(
+          tester.getCenter(find.text('In')).dy,
+          moreOrLessEquals(tester
+              .getCenter(find.textContaining('12,000,000', findRichText: true).first)
+              .dy));
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('scale 2.0 at 360: no overflow; the value goes below the label',
+        (WidgetTester tester) async {
+      // 264 is the row width inside the Style Guide at Compact 360 (page and
+      // subsection padding), where T-061's CI run found the overflow.
+      await tester.pumpWidget(host(
+        MediaQuery(
+          data: const MediaQueryData(
+              size: Size(360, 800), textScaler: TextScaler.linear(2)),
+          child: SummaryCard.hero(
+            joins: joins,
+            placement: SummaryPlacement.homeBalance,
+            label: 'Total',
+            hero: moneyHero('1'),
+            rows: <SummaryRowVM>[
+              row('In this month', '12,000,000'),
+              row('Out this month', '1,760,000'),
+            ],
+          ),
+        ),
+        cardWidth: 264 + 2 * DesignTokens.space4,
+      ));
+      expect(tester.takeException(), isNull);
+      expect(
+          tester.getTopLeft(find.textContaining('12,000,000', findRichText: true).first).dy,
+          greaterThan(tester.getBottomLeft(find.text('In this month')).dy - 1));
+    });
+  });
 }

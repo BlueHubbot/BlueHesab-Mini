@@ -113,7 +113,12 @@ void main() {
       (WidgetTester tester) async {
     await tester.pumpWidget(const StyleGuideApp());
     expect(_key('sg.amount.unit'), findsOneWidget);
-    expect(find.text(sgUnitToman), findsOneWidget);
+    // T-061: the components section draws toman units too; look only in the
+    // token section's amount.
+    expect(
+        find.descendant(
+            of: _key('sg.amount'), matching: find.text(sgUnitToman)),
+        findsOneWidget);
     expect(
         Directionality.of(tester.element(_key('sg.amount.number'))),
         TextDirection.ltr);

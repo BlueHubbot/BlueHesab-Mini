@@ -20,9 +20,11 @@ const String sgxLatinDigits = 'ارقام لاتین';
 /// SGX-06: worst-case data switch.
 const String sgxWorst = 'بدترین حالت';
 
-/// SGX-09: section title «توکن‌ها» (the other two sections arrive with
-/// components and motion).
+/// SGX-09: section title «توکن‌ها» (the motion section arrives later).
 const String sgxTokens = 'توکن‌ها';
+
+/// SGX-09: section title «کامپوننت‌ها» (T-061).
+const String sgxComponents = 'کامپوننت‌ها';
 
 /// ADR-UI-011 §1: theme names, keyed by token theme id. The theme selector
 /// replaces SGX-02 («تم تاریک») since tokens 2.0 have four themes (T-010
