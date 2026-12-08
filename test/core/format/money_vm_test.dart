@@ -63,6 +63,39 @@ void main() {
     });
   });
 
+  // T-064: a non-IRR amount (W-03, W-06; MN-03, CA-05, ESC-016 default A).
+  group('non-IRR exact form (T-064)', () {
+    /// «۱۲٫۵۰» in Persian digits.
+    const String fa1250 = '\u06F1\u06F2\u066B\u06F5\u06F0';
+    Money dollars(int cents) => Money(BigInt.from(cents), Currency.usd);
+
+    test('12.50 dollars: number, unit and spoken text', () {
+      final MoneyVM vm = toman(dollars(1250));
+      expect(vm.numberText, fa1250);
+      expect(vm.unitText, 'دلار');
+      expect(vm.spokenText, '$fa1250 دلار');
+      expect(vm.semanticsLabel, vm.spokenText);
+    });
+
+    test('negative dollars fill FMX-08', () {
+      final MoneyVM vm = toman(dollars(-1250));
+      expect(vm.numberText, '$lrmMinus$fa1250');
+      expect(vm.spokenText, 'منفی $fa1250 دلار');
+    });
+
+    test('positive tone adds U+200E +', () {
+      expect(toman(dollars(1250), tone: AmountTone.positive).numberText,
+          '$lrmPlus$fa1250');
+    });
+
+    test('euro unit label (W-06)', () {
+      final MoneyVM vm =
+          toman(Money(BigInt.from(87654321), Currency.eur));
+      expect(vm.unitText, 'یورو');
+      expect(vm.numberText.contains(vm.unitText), isFalse);
+    });
+  });
+
   group('tone (CA-04, VI-20, NM-02)', () {
     test('positive adds U+200E + before the number', () {
       final MoneyVM vm = toman(tomans(125000), tone: AmountTone.positive);

@@ -102,11 +102,85 @@ void main() {
       expect(s.contains('-'), isFalse);
     });
 
-    test('other currencies are not formatted in v0', () {
+  });
+
+  // T-064: other DD-01 currencies (W-03, W-06; MN-01, NM-01…NM-03).
+  group('non-IRR exact form (W-03, W-06)', () {
+    String usd(String minor, DigitSet d,
+            [RialDisplayUnit u = RialDisplayUnit.toman]) =>
+        formatAmountNumber(Money(BigInt.parse(minor), Currency.usd),
+            unit: u, digits: d);
+
+    test('W-03: 123456789012345678 cents, Persian digits, 24 characters', () {
+      final String s = usd('123456789012345678', DigitSet.persian);
       expect(
-          () => formatAmountNumber(Money(BigInt.from(100), Currency.usd),
+          s,
+          '\u06F1\u066C\u06F2\u06F3\u06F4\u066C\u06F5\u06F6\u06F7'
+          '\u066C\u06F8\u06F9\u06F0\u066C\u06F1\u06F2\u06F3'
+          '\u066C\u06F4\u06F5\u06F6\u066B\u06F7\u06F8');
+      expect(s.length, 24);
+    });
+
+    test('W-03: Latin digits', () {
+      expect(usd('123456789012345678', DigitSet.latin),
+          '1,234,567,890,123,456.78');
+    });
+
+    test('W-06: EUR 87654321 = 876,543.21', () {
+      expect(
+          formatAmountNumber(Money(BigInt.from(87654321), Currency.eur),
+              unit: RialDisplayUnit.toman, digits: DigitSet.persian),
+          '\u06F8\u06F7\u06F6\u066C\u06F5\u06F4\u06F3\u066B'
+          '\u06F2\u06F1');
+    });
+
+    test('W-06: GBP 123456 = 1,234.56 and AED 9876543 = 98,765.43', () {
+      expect(
+          formatAmountNumber(Money(BigInt.from(123456), Currency.gbp),
+              unit: RialDisplayUnit.toman, digits: DigitSet.persian),
+          '\u06F1\u066C\u06F2\u06F3\u06F4\u066B\u06F5\u06F6');
+      expect(
+          formatAmountNumber(Money(BigInt.from(9876543), Currency.aed),
               unit: RialDisplayUnit.toman, digits: DigitSet.latin),
-          throwsUnsupportedError);
+          '98,765.43');
+    });
+
+    test('TRY uses the same two-decimal form', () {
+      expect(
+          formatAmountNumber(Money(BigInt.from(100000), Currency.tryLira),
+              unit: RialDisplayUnit.rial, digits: DigitSet.latin),
+          '1,000.00');
+    });
+
+    test('ESC-016 default A: trailing zeros are kept (12.50, 12.00)', () {
+      expect(usd('1250', DigitSet.latin), '12.50');
+      expect(usd('1200', DigitSet.latin), '12.00');
+      expect(usd('1200', DigitSet.persian),
+          '\u06F1\u06F2\u066B\u06F0\u06F0');
+    });
+
+    test('below one unit, zero and negative', () {
+      expect(usd('5', DigitSet.latin), '0.05');
+      expect(usd('0', DigitSet.latin), '0.00');
+      expect(usd('-1250', DigitSet.latin), '${lrmMinus}12.50');
+      expect(usd('-5', DigitSet.persian),
+          '$lrmMinus\u06F0\u066B\u06F0\u06F5');
+    });
+
+    test('18-digit maximum is exact (> 2^53)', () {
+      expect(
+          formatAmountNumber(Money(Money.maxAbsMinor, Currency.usd),
+              unit: RialDisplayUnit.toman, digits: DigitSet.latin),
+          '9,999,999,999,999,999.99');
+      expect(
+          formatAmountNumber(Money(-Money.maxAbsMinor, Currency.eur),
+              unit: RialDisplayUnit.rial, digits: DigitSet.latin),
+          '${lrmMinus}9,999,999,999,999,999.99');
+    });
+
+    test('the IRR display unit does not apply (MN-02 is IRR only)', () {
+      expect(usd('123456', DigitSet.latin, RialDisplayUnit.toman),
+          usd('123456', DigitSet.latin, RialDisplayUnit.rial));
     });
   });
 

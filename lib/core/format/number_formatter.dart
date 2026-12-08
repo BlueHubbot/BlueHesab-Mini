@@ -1,5 +1,6 @@
 // T-052: central number formatter v0 — the number part of an amount and of a
 // percentage (section 3: NM-01…NM-03, MN-01, MN-02, MN-05; vectors of 3-7).
+// T-064: the other DD-01 currencies (W-03, W-06; ESC-016).
 //
 // Scope of v0 (ESC-012): numbers and symbols only. Words — the unit label
 // («تومان», «ریال», MN-03), the compact words (MN-04), the spoken text of
@@ -44,26 +45,28 @@ final BigInt _ten = BigInt.from(10);
 /// The number text of [money] (the `numberText` of `MoneyVM`, CA-01):
 /// sign, digits of [digits], three-digit groups and the decimal part.
 ///
-/// IRR only in v0: in [RialDisplayUnit.toman] the value is rial ÷ 10 with one
-/// decimal when the rial amount is not a multiple of ten (MN-02); in
-/// [RialDisplayUnit.rial] it is the rial amount. A negative amount starts with
-/// U+200E U+2212 (3-7). Other currencies throw [UnsupportedError] until the
-/// spec gives their display vectors.
+/// IRR: in [RialDisplayUnit.toman] the value is rial ÷ 10 with one decimal
+/// when the rial amount is not a multiple of ten (MN-02); in
+/// [RialDisplayUnit.rial] it is the rial amount.
+///
+/// Other DD-01 currencies (T-064; W-03, W-06): the minor units divided by
+/// 10^`minorDigits`, always with `minorDigits` fraction digits (ESC-016
+/// default A: 1250 cents → 12.50, 1200 → 12.00); [unit] does not apply to
+/// them and nothing is converted (MN-01, MN-06).
+///
+/// A negative amount starts with U+200E U+2212 (3-7).
 String formatAmountNumber(
   Money money, {
   required RialDisplayUnit unit,
   required DigitSet digits,
 }) {
-  if (money.currency != Currency.irr) {
-    throw UnsupportedError(
-        'formatAmountNumber v0 formats IRR only (T-052); got '
-        '${money.currency.code}');
-  }
   final BigInt abs = money.minor.abs();
-  final String body = switch (unit) {
-    RialDisplayUnit.rial => _grouped(abs, digits),
-    RialDisplayUnit.toman => _withTenth(abs ~/ _ten, abs % _ten, digits),
-  };
+  final String body = money.currency != Currency.irr
+      ? _withMinorDigits(abs, money.currency.minorDigits, digits)
+      : switch (unit) {
+          RialDisplayUnit.rial => _grouped(abs, digits),
+          RialDisplayUnit.toman => _withTenth(abs ~/ _ten, abs % _ten, digits),
+        };
   return money.minor.isNegative ? '${_negativeSign()}$body' : body;
 }
 
@@ -112,6 +115,23 @@ String _withTenth(BigInt whole, BigInt tenth, DigitSet digits) {
       digits == DigitSet.persian ? _persianDecimal : _latinDecimal;
   return '$grouped${String.fromCharCode(decimal)}'
       '${_digitText(tenth.toString(), digits)}';
+}
+
+/// [minor] (≥ 0) of a currency with [fractionDigits] decimals: the whole
+/// part grouped, then the decimal sign of [digits] and exactly
+/// [fractionDigits] digits, zeros kept (T-064, ESC-016 default A).
+String _withMinorDigits(BigInt minor, int fractionDigits, DigitSet digits) {
+  if (fractionDigits == 0) {
+    return _grouped(minor, digits);
+  }
+  final BigInt scale = _ten.pow(fractionDigits);
+  final String grouped = _grouped(minor ~/ scale, digits);
+  final String fraction =
+      (minor % scale).toString().padLeft(fractionDigits, '0');
+  final int decimal =
+      digits == DigitSet.persian ? _persianDecimal : _latinDecimal;
+  return '$grouped${String.fromCharCode(decimal)}'
+      '${_digitText(fraction, digits)}';
 }
 
 /// [value] (≥ 0) in groups of three (NM-03, never the lakh system).
