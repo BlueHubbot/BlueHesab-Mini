@@ -24,3 +24,4 @@ Required sections: status/date, context, decision drivers, options, decision, re
 | ADR-UI-009 | MVP profile (reduced gates, same guarantees) | ACCEPTED (2026-10-26) |
 | ADR-UI-010 | SMS entry in QuickAdd, provenance row, uncertainty marker | planned (before the M2 SMS task; Q-14) |
 | ADR-UI-011 | Rewi identity, four themes, automatic and custom themes | ACCEPTED (2026-11-01) |
+| ADR-UI-012 | Focus-state tokens: `state-opacity.focus-layer`, `size.focus-ring-width`, `size.focus-ring-offset` (`ADR-UI-012-focus-state-tokens.md`) | PROPOSED (draft 2026-12-08, T-063; owner accepts, AX-07) |
