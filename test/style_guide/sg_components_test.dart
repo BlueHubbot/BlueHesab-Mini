@@ -1,4 +1,5 @@
-// T-061 widget tests of the Style Guide components section: SGX-09 title,
+// T-061 widget tests of the Style Guide components section (T-065: W-03,
+// W-06 cards): SGX-09 title,
 // table 7-0 order, every table 10-3-a sample under its SG-06 key in both
 // datasets (SG-06, SG-07), the HM-03 card's SC-09 label from FMX-10/FMX-11,
 // the SGX-05 digits and the theme control reaching the components (TK-03).
@@ -70,14 +71,16 @@ void main() {
     }
   });
 
-  testWidgets('worst (SGX-06): W-01, W-02, W-04 at every CA-02 step, '
-      'compact, W-01 at scale 2.0', (WidgetTester tester) async {
+  testWidgets('worst (SGX-06): W-01…W-04 at every CA-02 step, IRR compact, '
+      'W-06 three and five currencies, W-01 at scale 2.0',
+      (WidgetTester tester) async {
     await tester.pumpWidget(const StyleGuideApp());
     await _tap(tester, 'sg.control.worst');
     final List<String> keys = sgComponentKeys(worst: true);
-    // 3 IRR amounts x (6 steps + compact) + 1 card (W-03, W-06 wait for
-    // the non-IRR formatter).
-    expect(keys.length, 3 * (sgAmountSteps.length + 1) + 1);
+    // 4 amounts x 6 steps + 3 IRR compact (T-065: W-03 has no compact
+    // form, T-064 non-goal) + 3 cards (W-06 three, W-06 five, W-01 x2.0).
+    expect(keys.length, 4 * sgAmountSteps.length + 3 + 3);
+    expect(keys, isNot(contains('sg.CurrencyAmount.w03.compact.worst')));
     for (final String k in keys) {
       expect(_key(k), findsOneWidget, reason: k);
     }
@@ -115,6 +118,91 @@ void main() {
           value: vm(t.monthExpense).semanticsLabel),
     ]);
     expect(_cardLabel(tester, key), expected);
+    h.dispose();
+  });
+
+  testWidgets('W-03: exact dollar amount in both digit sets (T-065, T-064)',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const StyleGuideApp());
+    await _tap(tester, 'sg.control.worst');
+    for (final String step in sgAmountSteps) {
+      const String persian = '۱٬۲۳۴٬۵۶۷٬۸۹۰٬۱۲۳٬۴۵۶٫۷۸';
+      final String key = 'sg.CurrencyAmount.w03.$step.worst';
+      expect(
+          find.descendant(
+              of: _key(key),
+              matching: find.textContaining(persian, findRichText: true)),
+          findsWidgets,
+          reason: key);
+      expect(
+          find.descendant(
+              of: _key(key),
+              matching: find.textContaining('دلار', findRichText: true)),
+          findsWidgets,
+          reason: key);
+    }
+    await _tap(tester, 'sg.control.latin');
+    expect(
+        find.descendant(
+            of: _key('sg.CurrencyAmount.w03.display.worst'),
+            matching: find.textContaining('1,234,567,890,123,456.78',
+                findRichText: true)),
+        findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('W-06 IN-7 cards: label by currency, unlabelled rows, '
+      '«+۲ ارز دیگر», SC-09 label', (WidgetTester tester) async {
+    final SemanticsHandle h = tester.ensureSemantics();
+    await tester.pumpWidget(const StyleGuideApp());
+    await _tap(tester, 'sg.control.worst');
+
+    final MoneyFormatter f = MoneyFormatter(
+      unit: RialDisplayUnit.toman,
+      digits: DigitSet.persian,
+      words: formatterWordsFa(),
+    );
+    String spoken(FixtureAmount a) =>
+        f(Money(a.minor, Currency.fromCode(a.currency)!)).semanticsLabel;
+    final LabelJoins j = labelJoinsFa();
+    final List<FixtureAmount> three = WorstSet.w06ThreeCurrencies;
+    final List<String> parts = <String>[
+      CopyFa.hmx03LabelByCurrency,
+      for (final FixtureAmount a in three) spoken(a),
+    ];
+
+    for (final String key in <String>[
+      'sg.SummaryCard.w06Three.worst',
+      'sg.SummaryCard.w06Five.worst',
+    ]) {
+      await tester.ensureVisible(_key(key));
+      Finder inCard(String text) => find.descendant(
+          of: _key(key), matching: find.textContaining(text, findRichText: true));
+      expect(inCard(CopyFa.hmx03LabelByCurrency), findsWidgets, reason: key);
+      // IN-7: no income/expense rows in the multi-currency card.
+      expect(inCard(CopyFa.hmx03MonthIncome), findsNothing, reason: key);
+      expect(inCard(CopyFa.hmx03MonthExpense), findsNothing, reason: key);
+      // Euro row (W-06) is drawn; pound and dirham never are (at most 3).
+      expect(inCard('۸۷۶٬۵۴۳٫۲۱'), findsWidgets, reason: key);
+      expect(inCard('۱٬۲۳۴٫۵۶'), findsNothing, reason: key);
+      expect(inCard('۹۸٬۷۶۵٫۴۳'), findsNothing, reason: key);
+    }
+
+    final String more = CopyFa.hmx03MoreCurrencies(n: '۲');
+    expect(_cardLabel(tester, 'sg.SummaryCard.w06Three.worst'), j.join(parts));
+    expect(_cardLabel(tester, 'sg.SummaryCard.w06Five.worst'),
+        j.join(<String>[...parts, more]));
+    expect(
+        find.descendant(
+            of: _key('sg.SummaryCard.w06Five.worst'),
+            matching: find.text(more)),
+        findsOneWidget);
+    expect(
+        find.descendant(
+            of: _key('sg.SummaryCard.w06Three.worst'),
+            matching: find.text(more)),
+        findsNothing);
+    expect(tester.takeException(), isNull);
     h.dispose();
   });
 
