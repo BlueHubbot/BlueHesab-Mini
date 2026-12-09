@@ -14,8 +14,9 @@
 //   `worst` samples replace `normal` ones when SGX-06 is on (SG-03).
 // - Spacing only from tokens (TK-13, MC-06); amounts only `BigInt` minor
 //   units (MN-01).
-// - W-03 and W-06 wait for the multi-currency formatter (T-052 v0 formats
-//   IRR only).
+// - T-065: W-03 (dollar) and the W-06 IN-7 cards use the multi-currency
+//   formatter of T-064. The compact form stays IRR-only (T-064 non-goal), so
+//   W-03 has no compact sample.
 // - Group a) shows only the rows of each state table that exist: the ready
 //   state (T-057…T-060). Loading, error, empty, the compact tooltip (CA-06,
 //   7-16-6) and the focus ring (ESC-014 C) arrive with their packets.
@@ -50,15 +51,21 @@ const List<String> sgAmountSteps = <String>[
 
 /// The worst-case amounts of table 10-3-a `CurrencyAmount`, by row name.
 ///
-/// W-03 (dollar) and the W-06 card (three currencies) are not here: the
-/// central formatter is IRR-only in v0 (T-052, `formatAmountNumber`), and a
-/// sample must not format money itself (CA-01). They arrive with the
-/// multi-currency formatter.
+/// W-03 (dollar) since T-065; its compact sample is left out because the
+/// compact form is IRR-only (MN-04, T-064 non-goal; see [sgHasCompact]).
 List<(String, FixtureAmount)> sgWorstAmounts() => <(String, FixtureAmount)>[
       ('w01', WorstSet.w01),
       ('w02', WorstSet.w02),
+      ('w03', WorstSet.w03),
       ('w04', WorstSet.w04),
     ];
+
+/// Whether the worst row [a] has a compact sample (IRR only for now).
+bool sgHasCompact(FixtureAmount a) => a.currency == Currency.irr.code;
+
+/// IN-7: at most three currencies are drawn in the W-06 cards of table
+/// 10-3-a (hero + two unlabelled rows); the rest become fine print.
+const int sgIn7MaxShown = 3;
 
 /// Every SG-06 key of the components section for [worst] (tests use it).
 List<String> sgComponentKeys({required bool worst}) {
@@ -72,11 +79,13 @@ List<String> sgComponentKeys({required bool worst}) {
     ];
   }
   return <String>[
-    for (final (String row, FixtureAmount _) in sgWorstAmounts()) ...<String>[
+    for (final (String row, FixtureAmount a) in sgWorstAmounts()) ...<String>[
       for (final String step in sgAmountSteps)
         'sg.CurrencyAmount.$row.$step.$set',
-      'sg.CurrencyAmount.$row.compact.$set',
+      if (sgHasCompact(a)) 'sg.CurrencyAmount.$row.compact.$set',
     ],
+    'sg.SummaryCard.w06Three.$set',
+    'sg.SummaryCard.w06Five.$set',
     'sg.SummaryCard.w01Scale2.$set',
   ];
 }
@@ -234,17 +243,18 @@ class SgComponents extends StatelessWidget {
               'sg.CurrencyAmount.$row.$step.worst',
               CurrencyAmount(money: _vm(row, a), role: _step(context, step))),
         // MN-04, CA-06: the compact number with the exact spoken text; the
-        // tooltip with the exact number arrives with 7-16-6.
-        _sample(
-            context,
-            'sg.CurrencyAmount.$row.compact.worst',
-            CurrencyAmount(
-                money: _formatter(row == 'w04'
-                        ? RialDisplayUnit.rial
-                        : RialDisplayUnit.toman)
-                    .compact(_money(a))
-                    .money,
-                role: context.text.body)),
+        // tooltip with the exact number arrives with 7-16-6. IRR only.
+        if (sgHasCompact(a))
+          _sample(
+              context,
+              'sg.CurrencyAmount.$row.compact.worst',
+              CurrencyAmount(
+                  money: _formatter(row == 'w04'
+                          ? RialDisplayUnit.rial
+                          : RialDisplayUnit.toman)
+                      .compact(_money(a))
+                      .money,
+                  role: context.text.body)),
       ],
     ];
   }
@@ -281,9 +291,13 @@ class SgComponents extends StatelessWidget {
       ];
     }
 
-    // W-06 (IN-7 multi-currency card) waits for the non-IRR formatter
-    // (see [sgWorstAmounts]).
     return <Widget>[
+      _sample(context, 'sg.SummaryCard.w06Three.worst',
+          _in7Card(WorstSet.w06ThreeCurrencies, joins, format),
+          stretch: true),
+      _sample(context, 'sg.SummaryCard.w06Five.worst',
+          _in7Card(WorstSet.w06FiveCurrencies, joins, format),
+          stretch: true),
       _sample(
         context,
         'sg.SummaryCard.w01Scale2.worst',
@@ -300,6 +314,31 @@ class SgComponents extends StatelessWidget {
         stretch: true,
       ),
     ];
+  }
+
+  /// HM-03 multi-currency card (IN-7, SC-05, HMX-03): label «موجودی کل به
+  /// تفکیک ارز», hero = [amounts] first (IRR, toman), the next two as
+  /// unlabelled rows, «+N ارز دیگر» for the rest. No income/expense rows and
+  /// no sum across currencies (MN-06).
+  Widget _in7Card(List<FixtureAmount> amounts, LabelJoins joins,
+      MoneyVM Function(BigInt) heroFormat) {
+    final MoneyFormatter f = _formatter(RialDisplayUnit.toman);
+    final int more = amounts.length - sgIn7MaxShown;
+    return SummaryCard.hero(
+      joins: joins,
+      placement: SummaryPlacement.homeBalance,
+      label: CopyFa.hmx03LabelByCurrency,
+      hero: HeroValue.money(minor: amounts.first.minor, format: heroFormat),
+      rows: <SummaryRowVM>[
+        for (final FixtureAmount a in amounts.skip(1).take(sgIn7MaxShown - 1))
+          SummaryRowVM.money(money: f(_money(a))),
+      ],
+      finePrint: more > 0
+          ? CopyFa.hmx03MoreCurrencies(
+              n: localizeDigits('$more',
+                  latinDigits ? DigitSet.latin : DigitSet.persian))
+          : null,
+    );
   }
 }
 
