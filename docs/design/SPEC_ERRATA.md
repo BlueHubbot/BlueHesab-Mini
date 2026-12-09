@@ -1,6 +1,6 @@
 # Spec Errata — known gaps in the UI constitution (v1)
 
-**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18, SE-19, SE-20, SE-21, SE-22 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
+**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18, SE-19, SE-20, SE-21, SE-22, SE-23 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
 
 ## خلاصه‌ی فارسی
 - در بازبینی نهایی، **۱۲ مورد** در متن قانون اساسی UI پیدا شد: **۱۰ مورد نیازمند اصلاح یا ثبت** (SE-01…06، 08، 09، 11، 12) و **۲ مورد اطلاعاتی** (SE-07، SE-10). هیچ‌کدام مانع شروع spike نیست؛ سه مورد با اهمیت متوسط (SE-04، SE-08، SE-09) و یک مورد کم‌اهمیت که از اولین اجرای برنامه دیده می‌شود (SE-12) پیش از کار QuickAdd/خانه/fixtureها باید بسته شوند.
@@ -38,6 +38,7 @@
 | SE-20 | gap | low | 07-4 · CA-02, CA-04, CA-05 ↔ 07-1 · CM-11; 01 · VI-20; 07-16-7 · NC-08, NC-09; 07-5 · SC-06 | before the first page passes a `critical` amount (budget, M2) | CLOSED (spec amended in T-058; ESC-013 → ADVISOR_REPLY-013) |
 | SE-21 | contradiction + gap | low | 07-5 · SC-01, SC-09, SC-07 state table ↔ 02 · table 2-5 `card-padding`, 2-6 focus ring; 09 · KN-03; 02 · MO-01 / TK-13 | before the static Home page is shown at GTX-01 on desktop widths | OPEN (A and B amended in T-060; C waits for the token ADR, AX-07, D3; ESC-014 → ADVISOR_REPLY-014) |
 | SE-22 | gap | low | 07-5 · SC-04 ↔ 07-4 · CA-02; 07-1 · CM-07; 05 · HI-09; 04 · TY-05; table 10-3-a | before the static Home page is offered at GTX-01 | CLOSED (spec amended in T-062; ESC-015 → ADVISOR_REPLY-015) |
+| SE-23 | gap | low | 03 · MN-03 ↔ MN-02, MN-05; §3-7; 10 · W-03, W-06; DD-01 | before non-IRR amounts are shown outside the Style Guide | CLOSED (spec amended in T-066; ESC-016 → ADVISOR_REPLY-016) |
 
 Line numbers are those of the files at the date above; search the quoted text if a file has moved.
 
@@ -168,6 +169,11 @@ Line numbers are those of the files at the date above; search the quoted text if
 - **Evidence:** SC-04 puts the label at `start` (up to two lines, CM-07) and the value at `end`, and says the value never breaks (CA-02); CA-02's ladder needs a bounded width, but beside the label the value has none. At text scale 2.0 in Compact (HI-09, TY-05, table 10-3-a) the HM-03 row «درآمد این ماه / ۱۲٬۰۰۰٬۰۰۰ تومان» overflowed by 148 px (T-061 CI). Raised as ESC-015, decided by ADVISOR_REPLY-015 (D2, Decision A).
 - **Amended (T-062):** SC-04 — stack rule: when the label's longest word + `space-2` + the value's natural width (number + `space-1` + unit) do not fit, the label takes its own line(s) at `start` and the value follows directly on the next line at `end` with the row's full width, then CA-02 applies; no new gap or token; inline layout unchanged when it fits; unlabelled rows unaffected; width-driven only. SC-10 gains item 7 (scale 2.0 stacks without overflow at 360, scale 1.0 inline) and the scale-2.0 worst-case golden includes a stacked row. Code shipped in T-061 (`summaryRowInline`, stacked branch of `_row`).
 - **Follow-ups (not part of this erratum):** ADVISOR_REPLY-015 Action 3 — the stacked row in the scale-2.0 golden in the four direction × theme combinations, with the golden packet.
+- **Interim rule:** none (closed by the same PR that amended the spec).
+
+### SE-23 · Fraction digits of a non-IRR exact amount (trailing zeros)
+- **Evidence:** MN-03 names the unit of every currency but not how many fraction digits an exact non-IRR amount shows; MN-02 drops the trailing zero of a toman amount and MN-05 of a percent, so «۱۲٫۵ دلار» and «۱۲٫۵۰ دلار» were both readable from the text. W-03 («دلار با دو اعشار») and TQ-13 imply two digits. Found by T-064, raised as ESC-016, decided by ADVISOR_REPLY-016 (D2, Decision A).
+- **Amended (T-066):** MN-03 — an exact amount in a currency whose `minor_digits` (DD-01) is above 0 always shows that many fraction digits, zeros kept; MN-02 and MN-05 are the only trailing-zero drops; the typed echo of `NumberField` is not a formatted display. §3-7 gains `USD 1250` → «۱۲٫۵۰ دلار» and `USD 1200` → «۱۲٫۰۰ دلار». Code shipped in T-064 (`formatAmountNumber`), unchanged.
 - **Interim rule:** none (closed by the same PR that amended the spec).
 
 ## Closing checklist (per erratum)
