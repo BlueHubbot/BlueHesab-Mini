@@ -20,6 +20,6 @@
 
 ## Follow-ups
 - AM-01 / TQ-13: while the user is typing in `NumberField`, the field echoes what was typed («۱۲٫۵»); rule A applies to the formatted display after save and everywhere `MoneyVM` is shown. If the T-065 PR (#93) or QuickAdd tests assume otherwise, note it in that PR, no new ESC needed.
-- CA-05 spoken text follows the same digits (it reads «دوازده دلار و پنجاه سنت» from the value, not from the string); confirm in the CA-05 test, no spec change expected.
+- CA-05: `spokenText` is the same number text plus unit («۱۲۵٬۰۰۰ تومان» pattern), so it carries «۱۲٫۵۰ دلار» too; add one `MoneyVM` test for `USD 1200` checking `spokenText`, no spec change expected.
 
 NEEDS_OWNER: no
