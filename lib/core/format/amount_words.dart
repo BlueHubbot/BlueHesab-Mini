@@ -77,7 +77,8 @@ String formatCompactNumber(
 
 /// The CA-05 `spokenText` of [money]: the unsigned number, one space and the
 /// unit label; a negative amount fills the FMX-08 pattern with that text
-/// (e.g. «۱۲۵٬۰۰۰ تومان», «منفی ۱۲۵٬۰۰۰ تومان»). IRR only (as T-052).
+/// (e.g. «۱۲۵٬۰۰۰ تومان», «منفی ۱۲۵٬۰۰۰ تومان»). Every DD-01 currency
+/// since T-064 (its number from [formatAmountNumber]).
 String formatSpokenAmount(
   Money money, {
   required RialDisplayUnit unit,
