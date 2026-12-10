@@ -57,7 +57,7 @@ CREATE TABLE currencies (
 
 CREATE TABLE settings (
   key TEXT PRIMARY KEY,
-  value TEXT NOT NULL,                   -- JSON-encoded scalar/array
+  value TEXT NOT NULL,                   -- JSON-encoded scalar/array/object
   updated_at TEXT NOT NULL
 );
 
@@ -174,7 +174,13 @@ CREATE TABLE capture_merchant_map (
 - **DD-11 (month comparison):** the Home `monthSpending` comparison line and the Reports "compare with previous month" row use the **same elapsed period** when the month is the current one: current = first day of the month … today; previous = the same number of days counted from the first day of the previous month (clamped to that month's last day), both in the user's report calendar (DD-09). A completed month is compared with the full previous month. Both sums are expenses only (transfers excluded, DD-07), in one currency (SC-05), computed in the domain with `BigInt`. The percentage is an integer: `sign × (2·|Δ|·100 + previous) ÷ (2·previous)` with integer division (round half up on the magnitude, no `double`). The comparison is shown only when `previous > 0` and the rounded percentage is not 0; otherwise the line is omitted. The UI spec's fixture already means this (DS-03, table 10-2-پ: «مقدار هم‌بازه‌ی مهر»); vector: 1 760 000 vs 2 000 000 toman → 12 % less. The UI spec now states this rule in HM-04 with the copy row HMX-08 (`09-tone-and-copy.md`; SE-04 closed in T-032), and the Mehr reference rows are table 10-2-ب2 (`10-style-guide-and-fixtures.md`; SE-09 closed in T-027), so the figure «۱۲٪ کمتر از مهر» is computed from the fixtures.
 
 ## 6. Settings keys (typed, validated in the domain)
-`ui.theme` (light|dark|system), `ui.digitMode` (auto|persian|latin), `ui.displayUnit` (rial|toman), `ui.calendar` (jalali|gregorian), `ui.weekStart` (sat|sun|mon), `ui.homeLayout` (HM-05), `nav.pins` (BN-02), `modules.enabled` (array of module ids, MODULE_CONTRACT), `app.defaultCurrency` (default IRR), `app.timezone` (IANA), `app.firstRunDone`, `app.schemaVersion` (informational). Unknown keys are ignored, never deleted.
+`ui.digitMode` (auto|persian|latin, default `auto`, NM-01), `ui.displayUnit` (rial|toman), `ui.calendar` (jalali|gregorian), `ui.weekStart` (sat|sun|mon), `ui.homeLayout` (HM-05), `nav.pins` (BN-02), `modules.enabled` (array of module ids, MODULE_CONTRACT), `app.defaultCurrency` (default IRR), `app.timezone` (IANA), `app.firstRunDone`, `app.schemaVersion` (informational). Unknown keys are ignored, never deleted.
+
+Theme keys (ADR-UI-011 §1–§3; ESC-017 → ADVISOR_REPLY-017):
+- `ui.theme`: `ivory|plum|clay|glow|auto|custom`, default `ivory`.
+- `ui.themeSchedule`: JSON array of `{"from":"HH:mm","theme":"ivory|plum|clay|glow"}`; default `06:00 ivory`, `11:00 clay`, `17:00 plum`, `21:00 glow`; valid only when entries are sorted by `from`, `from` values are unique, there is at least one entry and no entry names `auto` or `custom` (otherwise the default schedule is used).
+- `ui.customTheme`: JSON object of the four user-picked roles only, `bg`, `surface`, `text`, `accent`, each `#RRGGBB`; every other role is derived at runtime (theme derivation, SE-13). A value that does not parse or fails the contrast guard is ignored and `ui.theme` = `custom` behaves as `ivory`; the row is kept, never deleted.
+- A restored older backup with `ui.theme` = `light|dark|system` is an unknown value: it behaves as `ivory`, and the row is overwritten only when the user picks a theme. Theme rows travel in the backup `settings` array (§10); no other table or array.
 
 ## 7. Seeds
 - Currencies: IRR(0), USD(2), EUR(2), GBP(2), AED(2), TRY(2).
