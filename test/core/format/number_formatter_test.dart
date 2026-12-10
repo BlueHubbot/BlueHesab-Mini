@@ -152,11 +152,18 @@ void main() {
           '1,000.00');
     });
 
-    test('ESC-016 default A: trailing zeros are kept (12.50, 12.00)', () {
+    // MN-03 (SE-23, ADVISOR_REPLY-016): minor_digits fraction digits are
+    // always shown, trailing zeros kept; only MN-02 and MN-05 drop them.
+    test('3-7 USD 1250, Persian digits = 12.50 (MN-03)', () {
+      expect(usd('1250', DigitSet.persian),
+          '\u06F1\u06F2\u066B\u06F5\u06F0');
       expect(usd('1250', DigitSet.latin), '12.50');
-      expect(usd('1200', DigitSet.latin), '12.00');
+    });
+
+    test('3-7 USD 1200, Persian digits = 12.00, zeros kept (MN-03)', () {
       expect(usd('1200', DigitSet.persian),
           '\u06F1\u06F2\u066B\u06F0\u06F0');
+      expect(usd('1200', DigitSet.latin), '12.00');
     });
 
     test('below one unit, zero and negative', () {

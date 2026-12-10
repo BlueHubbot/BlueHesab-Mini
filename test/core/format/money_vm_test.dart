@@ -63,7 +63,7 @@ void main() {
     });
   });
 
-  // T-064: a non-IRR amount (W-03, W-06; MN-03, CA-05, ESC-016 default A).
+  // T-064: a non-IRR amount (W-03, W-06; MN-03, CA-05; SE-23, ADVISOR_REPLY-016 A).
   group('non-IRR exact form (T-064)', () {
     /// «۱۲٫۵۰» in Persian digits.
     const String fa1250 = '\u06F1\u06F2\u066B\u06F5\u06F0';
@@ -75,6 +75,23 @@ void main() {
       expect(vm.unitText, 'دلار');
       expect(vm.spokenText, '$fa1250 دلار');
       expect(vm.semanticsLabel, vm.spokenText);
+    });
+
+    // 3-7 rows USD 1250 / USD 1200 with their unit (MN-03, SE-23) and the
+    // CA-05 follow-up of ADVISOR_REPLY-016: spokenText keeps the zeros.
+    test('3-7 USD 1200 = 12.00 dollars, zeros kept in spokenText (CA-05)', () {
+      const String fa1200 = '\u06F1\u06F2\u066B\u06F0\u06F0';
+      final MoneyVM vm = toman(dollars(1200));
+      expect(vm.numberText, fa1200);
+      expect(vm.unitText, 'دلار');
+      expect(vm.spokenText, '$fa1200 دلار');
+      expect(vm.semanticsLabel, '$fa1200 دلار');
+    });
+
+    test('3-7 USD 1250 = 12.50 dollars, number + unit byte-exact (MN-03)', () {
+      final MoneyVM vm = toman(dollars(1250));
+      expect('${vm.numberText} ${vm.unitText}',
+          '$fa1250 \u062F\u0644\u0627\u0631');
     });
 
     test('negative dollars fill FMX-08', () {
