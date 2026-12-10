@@ -746,6 +746,14 @@ PR #51 ادغام شد (`492faf0`)؛ پس تصمیم‌های صاحب محصو�
 | ESC-017 (باز، D2) | `ui.theme`: DATA_MODEL §6 و MVP_SCOPE F10 می‌گویند روشن/تاریک/سیستم، ADR-UI-011 پذیرفته می‌گوید چهار تم + خودکار + تم من؛ پیش‌فرض `ui.digitMode` نوشته نشده (موقت: `auto`)؛ T-013 منتظر پاسخ |
 | بعدی | بازبینی و ادغام T-067؛ packet آداپتور SQLite تنظیمات (drift، Builder-Platform برای `pubspec.yaml`)؛ پاسخ ESC-017؛ ADR-UI-012 و ADR-UI-004 و GTX-01 با صاحب محصول |
 
+## M1 — اجرای زمان‌بندی‌شده‌ی سوم (2026-12-10)
+| مورد | وضعیت |
+|---|---|
+| پاسخ مشاور ۰۱۷ (PR #97) | ادغام شد (`da13c69`)؛ Q1 A: `ui.theme` = `ivory|plum|clay|glow|auto|custom` (پیش‌فرض `ivory`)، `ui.themeSchedule` و `ui.customTheme` ردیف‌های `settings`؛ Q2 A: `ui.digitMode` پیش‌فرض `auto`؛ NEEDS_OWNER: no |
+| T-067 (PR #96) | بازبینی مستقل و ادغام شد (`8194eb6`، ۱۰ check سبز)؛ packet → MERGED |
+| T-068 (PR تازه) | کلیدهای تم در DATA_MODEL §5–§6 و ردیف F10 در MVP_SCOPE (ADR-UI-011 §1–§3)؛ فقط متن قرارداد؛ ESC-017 بسته شد |
+| بعدی | بازبینی و ادغام T-068؛ packet Builder-Domain: سه کلید تم در `settings_keys.dart` با اعتبارسنجی و درگاه contrast guard؛ سپس آداپتور SQLite تنظیمات (drift، Builder-Platform)؛ سپس T-013 |
+
 ## تصمیم‌هایی که از صاحب محصول لازم است (D3)
 - اکنون: پذیرش رسمی ADR-UI-004 (تقویم شمسی با محاسبه‌ی خودی پشت درگاه تقویم؛ همان تصمیم ۲۰۲۶-۱۱-۱۶)؛ پیش‌نیاز لایه‌ی تاریخ مرکزی و زیرعنوان تاریخ خانه.
 - اکنون: پذیرش ADR-UI-012 (توکن‌های فوکوس: `state-opacity.focus-layer` ۰٫۱۰، `size.focus-ring-width` ۲، `size.focus-ring-offset` ۲؛ ADVISOR_REPLY-014 C، AX-07)؛ پیش‌نویس در T-063؛ پیش از نمایش خانه در GTX-01 روی دسکتاپ.
