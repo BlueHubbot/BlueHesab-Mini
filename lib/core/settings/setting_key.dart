@@ -1,9 +1,9 @@
 // T-067: one typed setting (DATA_MODEL §5 `settings`, §6).
 //
 // A setting is stored as one row `settings(key, value, updated_at)` whose
-// `value` is a JSON-encoded scalar. The domain owns the type, the default and
-// the validation (DATA_MODEL §6: "typed, validated in the domain"); storage
-// only sees strings (`settings_store.dart`).
+// `value` is JSON-encoded (scalar/array/object, DATA_MODEL §5). The domain
+// owns the type, the default and the validation (DATA_MODEL §6: "typed,
+// validated in the domain"); storage only sees strings (`settings_store.dart`).
 
 import '../money/money.dart';
 
@@ -24,8 +24,10 @@ abstract class SettingKey<T extends Object> {
   /// The typed value of a decoded JSON [json], or `null` when not valid.
   T? fromJson(Object? json);
 
-  /// The JSON scalar stored for [value] (before `jsonEncode`).
-  Object toJson(T value);
+  /// The JSON value stored for [value] (before `jsonEncode`): a scalar, an
+  /// array or an object (DATA_MODEL §5); `null` only for a key whose type
+  /// has an explicit "none" value (`ui.customTheme`, T-069).
+  Object? toJson(T value);
 
   @override
   String toString() => 'SettingKey($key)';
