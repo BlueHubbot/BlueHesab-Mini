@@ -23,7 +23,8 @@ void main() {
   group('defaults when the row is missing (DATA_MODEL §6)', () {
     final Settings s = settingsOver(InMemorySettingsStore());
 
-    test('ui.digitMode = auto (NM-01; interim, ESC-017)', () async {
+    test('ui.digitMode = auto (NM-01; DATA_MODEL §6, ADVISOR_REPLY-017)',
+        () async {
       expect(SettingsKeys.digitMode.key, 'ui.digitMode');
       expect(await s.read(SettingsKeys.digitMode), DigitMode.auto);
     });
@@ -53,12 +54,15 @@ void main() {
       expect(await s.read(SettingsKeys.firstRunDone), isFalse);
     });
 
-    test('the catalogue has six distinct keys, ui.theme not among them '
-        '(ESC-017)', () {
+    test('the catalogue has nine distinct keys, the three theme keys '
+        'included (T-069)', () {
       final Set<String> keys =
           SettingsKeys.all.map((SettingKey<Object> k) => k.key).toSet();
-      expect(keys, hasLength(6));
-      expect(keys.contains('ui.theme'), isFalse);
+      expect(keys, hasLength(9));
+      expect(
+          keys.containsAll(
+              <String>['ui.theme', 'ui.themeSchedule', 'ui.customTheme']),
+          isTrue);
     });
   });
 
@@ -154,7 +158,7 @@ void main() {
   test('unknown keys are kept when known keys are written (DATA_MODEL §6)',
       () async {
     const SettingRow future = SettingRow('m.future.flag', '[1,2]', 'old');
-    const SettingRow theme = SettingRow('ui.theme', '"plum"', 'old');
+    const SettingRow theme = SettingRow('ui.theme', '"plum"', 'old'); // known, not written
     final InMemorySettingsStore store =
         InMemorySettingsStore(const <SettingRow>[future, theme]);
     final Settings s = settingsOver(store);
