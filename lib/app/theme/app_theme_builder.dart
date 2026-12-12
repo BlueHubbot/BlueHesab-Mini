@@ -116,7 +116,13 @@ class _ThemeSwitchHoldState extends State<ThemeSwitchHold> {
 
   @override
   void dispose() {
-    _hold?.release();
+    // The tree is locked while elements unmount, so a pending theme may not
+    // rebuild the app now: release after this frame.
+    final ThemeHold? hold = _hold;
+    if (hold != null) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((Duration _) => hold.release());
+    }
     super.dispose();
   }
 
