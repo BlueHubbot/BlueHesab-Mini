@@ -32,10 +32,15 @@ TokenColors effectiveThemeColors(EffectiveTheme theme) => switch (theme) {
       CustomEffectiveTheme() => namedThemeColors(NamedTheme.ivory),
     };
 
+/// The 24-bit RGB part of an ARGB value (the contrast guard takes RGB).
+const int _rgbMask = (1 << 24) - 1;
+
 /// Whether [colors] make a dark theme (same rule as the token derivation,
 /// `isDarkSurface`, SE-13).
 Brightness brightnessOf(TokenColors colors) =>
-    isDarkSurface(colors.surface.toARGB32()) ? Brightness.dark : Brightness.light;
+    isDarkSurface(colors.surface.toARGB32() & _rgbMask)
+        ? Brightness.dark
+        : Brightness.light;
 
 /// The ThemeData of [colors]: brightness and `AppColors` only.
 ThemeData appThemeData(TokenColors colors) => ThemeData(
