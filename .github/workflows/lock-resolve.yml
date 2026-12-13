@@ -5,7 +5,7 @@ name: lock resolve
 # pubspec.lock. When a pull request changes pubspec.yaml, this job resolves the
 # dependencies with the pinned Flutter (no --enforce-lockfile) and compares the
 # result with the committed lock. If they differ it fails and returns the
-# resolved lock as a base64 notice annotation, readable through the REST API
+# resolved lock as gzip+base64 notice annotations, readable through the REST API
 # (check-runs/{id}/annotations), so the agent commits a lock that pub produced,
 # never a hand-written one. It changes nothing in the repository and has no
 # write permission. CI's `pub get --enforce-lockfile` stays the gate.
@@ -41,6 +41,18 @@ jobs:
           fi
           git --no-pager diff --stat -- pubspec.lock
           git --no-pager diff -- pubspec.lock | head -n 200
-          echo "::notice title=resolved pubspec.lock (base64)::$(base64 -w0 pubspec.lock)"
-          echo "::error title=Lock differs::commit the resolved pubspec.lock (notice annotation, base64)"
+          # An annotation message is cut at 4096 characters and a step keeps at
+          # most 10 notices: send gzip+base64 in numbered 4000-character parts
+          # (reassemble in order, base64 -d | gunzip) with the sha256 to check.
+          b64="$(gzip -9n -c pubspec.lock | base64 -w0)"
+          parts=$(( (${#b64} + 3999) / 4000 ))
+          if [ "$parts" -gt 9 ]; then
+            echo "::error title=Lock too large::${parts} parts exceed the annotation limit"
+            exit 1
+          fi
+          echo "::notice title=resolved pubspec.lock sha256::$(sha256sum pubspec.lock | cut -d' ' -f1) parts=${parts}"
+          for i in $(seq 0 $(( parts - 1 ))); do
+            echo "::notice title=resolved pubspec.lock gz-b64 part $((i + 1))/${parts}::${b64:$(( i * 4000 )):4000}"
+          done
+          echo "::error title=Lock differs::commit the resolved pubspec.lock (notice annotations, gzip+base64 parts)"
           exit 1
