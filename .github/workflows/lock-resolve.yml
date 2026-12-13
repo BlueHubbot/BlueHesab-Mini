@@ -1,0 +1,46 @@
+name: lock resolve
+
+# T-074 (Builder-Platform; CB-9, AGENTS.md "no new dependency without an audit
+# row"): agents that work in a container without pub.dev cannot regenerate
+# pubspec.lock. When a pull request changes pubspec.yaml, this job resolves the
+# dependencies with the pinned Flutter (no --enforce-lockfile) and compares the
+# result with the committed lock. If they differ it fails and returns the
+# resolved lock as a base64 notice annotation, readable through the REST API
+# (check-runs/{id}/annotations), so the agent commits a lock that pub produced,
+# never a hand-written one. It changes nothing in the repository and has no
+# write permission. CI's `pub get --enforce-lockfile` stays the gate.
+
+on:
+  pull_request:
+    paths: ["pubspec.yaml", "pubspec.lock", ".github/workflows/lock-resolve.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lock-resolve-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resolve:
+    name: lock resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, node24 (SP-6)
+      - name: Install pinned Flutter
+        run: bash tool/ci/run_logged.sh "install flutter" bash tool/ci/install_flutter.sh
+      - name: Resolve without the committed lock constraint
+        run: bash tool/ci/run_logged.sh "pub get" flutter pub get
+      - name: Compare with the committed lock
+        run: |
+          if git diff --quiet -- pubspec.lock; then
+            echo "pubspec.lock matches the resolution of pubspec.yaml"
+            exit 0
+          fi
+          git --no-pager diff --stat -- pubspec.lock
+          git --no-pager diff -- pubspec.lock | head -n 200
+          echo "::notice title=resolved pubspec.lock (base64)::$(base64 -w0 pubspec.lock)"
+          echo "::error title=Lock differs::commit the resolved pubspec.lock (notice annotation, base64)"
+          exit 1
