@@ -1,42 +1,17 @@
-// T-001 skeleton (ADR-0009 §1, SP-01): an empty right-to-left page.
-//
-// Rules this file follows:
-// - No raw colors, sizes or durations (TK-13, TY-02): framework defaults only
-//   until the generated tokens exist (T-003).
-// - No user-facing strings (CM-10): the page shows no text yet.
-// - Font: platform default (`system`) until ADR-UI-003 is accepted
-//   (ui-spec §3-1, table 12-1-a, AD-06).
-import 'package:flutter/material.dart';
+// T-075: composition root (ADR-0003, ADR-0009 §1, ADR-UI-011).
+// Opens app storage (the database file on native targets, memory on web),
+// starts the theme engine on it and runs the app shell.
+import 'package:bluehesab_mini/app/bootstrap/app_shell.dart';
+import 'package:bluehesab_mini/app/bootstrap/app_storage.dart';
+import 'package:bluehesab_mini/app/theme/app_theme_controller.dart';
+import 'package:flutter/widgets.dart';
 
-void main() {
-  runApp(const BlueHesabApp());
-}
+export 'package:bluehesab_mini/app/bootstrap/app_shell.dart'
+    show BlueHesabApp, EmptyRtlPage, startThemeEngine;
 
-/// Root widget of the skeleton. Replaced by the real app shell in M1.
-class BlueHesabApp extends StatelessWidget {
-  const BlueHesabApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      // Persian-first: everything below the app root is right-to-left.
-      // Localization delegates arrive with the copy catalog (CM-10).
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child ?? const SizedBox.shrink(),
-      ),
-      home: const EmptyRtlPage(),
-    );
-  }
-}
-
-/// The empty page of the skeleton.
-class EmptyRtlPage extends StatelessWidget {
-  const EmptyRtlPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const Scaffold(body: SizedBox.expand(key: Key('empty-rtl-page')));
-  }
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final AppStorage storage = await openAppStorage();
+  final AppThemeController themes = await startThemeEngine(storage.settings);
+  runApp(BlueHesabApp(themes: themes));
 }
