@@ -1,0 +1,71 @@
+name: lock resolve
+
+# T-074 (Builder-Platform; CB-9, AGENTS.md "no new dependency without an audit
+# row"): agents that work in a container without pub.dev cannot regenerate
+# pubspec.lock. When a pull request changes pubspec.yaml, this job resolves the
+# dependencies with the pinned Flutter (no --enforce-lockfile) and compares the
+# result with the committed lock. If they differ it fails and returns the
+# resolved lock as gzip+base64 notice annotations, readable through the REST API
+# (check-runs/{id}/annotations), so the agent commits a lock that pub produced,
+# never a hand-written one. It changes nothing in the repository and has no
+# write permission. CI's `pub get --enforce-lockfile` stays the gate.
+
+on:
+  pull_request:
+    paths: ["pubspec.yaml", "pubspec.lock", ".github/workflows/lock-resolve.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lock-resolve-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  resolve:
+    name: lock resolve
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1, node24 (SP-6)
+      - name: Install pinned Flutter
+        run: bash tool/ci/run_logged.sh "install flutter" bash tool/ci/install_flutter.sh
+      - name: Resolve without the committed lock constraint
+        run: bash tool/ci/run_logged.sh "pub get" flutter pub get
+      - name: Generated plugin files match the resolution
+        # pub get also rewrites the committed plugin registrants (windows/,
+        # macos/); CI's clean-tree check fails if they lag behind the lock.
+        run: |
+          if git diff --quiet -- . ':(exclude)pubspec.lock'; then
+            echo "generated files unchanged"
+            exit 0
+          fi
+          msg="$(git --no-pager diff -- . ':(exclude)pubspec.lock' | head -c 4000 | sed -e 's/%/%25/g' | awk 'BEGIN{ORS="%0A"} {print}')"
+          echo "::notice title=generated files changed by pub get::${msg}"
+          echo "::error title=Generated files differ::commit the changes in the notice"
+          exit 1
+      - name: Compare with the committed lock
+        if: ${{ !cancelled() }}
+        run: |
+          if git diff --quiet -- pubspec.lock; then
+            echo "pubspec.lock matches the resolution of pubspec.yaml"
+            exit 0
+          fi
+          git --no-pager diff --stat -- pubspec.lock
+          git --no-pager diff -- pubspec.lock | head -n 200
+          # An annotation message is cut at 4096 characters and a step keeps at
+          # most 10 notices: send gzip+base64 in numbered 4000-character parts
+          # (reassemble in order, base64 -d | gunzip) with the sha256 to check.
+          b64="$(gzip -9n -c pubspec.lock | base64 -w0)"
+          parts=$(( (${#b64} + 3999) / 4000 ))
+          if [ "$parts" -gt 9 ]; then
+            echo "::error title=Lock too large::${parts} parts exceed the annotation limit"
+            exit 1
+          fi
+          echo "::notice title=resolved pubspec.lock sha256::$(sha256sum pubspec.lock | cut -d' ' -f1) parts=${parts}"
+          for i in $(seq 0 $(( parts - 1 ))); do
+            echo "::notice title=resolved pubspec.lock gz-b64 part $((i + 1))/${parts}::${b64:$(( i * 4000 )):4000}"
+          done
+          echo "::error title=Lock differs::commit the resolved pubspec.lock (notice annotations, gzip+base64 parts)"
+          exit 1
