@@ -201,7 +201,7 @@ void main() {
       testWidgets('3 columns, $dir', (tester) async {
         await pumpWindow(tester, grid(3), dir: dir);
         final bool rtl = dir == TextDirection.rtl;
-        expect(at(tester, 0).width, (300 - 40) / 3);
+        expect(at(tester, 0).width, closeTo((300 - 40) / 3, 1e-9));
         if (rtl) {
           expect(at(tester, 0).right, 300);
           expect(at(tester, 0).left, greaterThan(at(tester, 1).left));
