@@ -35,9 +35,15 @@ Widget host(
         ]),
         child: Directionality(
           textDirection: dir,
-          child: Align(
+          // The test view is 800 wide: let the header be [width] wide
+          // anyway, with unbounded height so the bar sizes itself.
+          child: OverflowBox(
             alignment: Alignment.topLeft,
-            child: SizedBox(width: width, child: PageHeader(vm: vm)),
+            minWidth: width,
+            maxWidth: width,
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: PageHeader(vm: vm),
           ),
         ),
       ),
