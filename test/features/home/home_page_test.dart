@@ -48,7 +48,7 @@ Future<void> pumpWindow(WidgetTester tester, Widget child,
     data: MediaQueryData(size: Size(width, height)),
     child: Theme(
       data: ThemeData(extensions: <ThemeExtension<dynamic>>[
-        AppColors(DesignTokens.colorsIvory),
+        const AppColors(DesignTokens.colorsIvory),
       ]),
       child: Directionality(textDirection: dir, child: child),
     ),
