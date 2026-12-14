@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('table 2-5 boundaries', () {
-    const Map<double, WindowClass> cases = <double, WindowClass>{
+    final Map<double, WindowClass> cases = <double, WindowClass>{
       0: WindowClass.compact,
       360: WindowClass.compact,
       599: WindowClass.compact,

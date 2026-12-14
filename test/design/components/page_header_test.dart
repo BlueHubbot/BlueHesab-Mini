@@ -51,17 +51,17 @@ RenderParagraph paragraph(WidgetTester tester, String text) =>
 
 void main() {
   group('table 7-15-b heights (PH-09 a)', () {
-    const Map<double, double> barNoSubtitle = <double, double>{
+    final Map<double, double> barNoSubtitle = <double, double>{
       1.0: 64,
       1.5: 64,
       2.0: 68,
     };
-    const Map<double, double> barWithSubtitle = <double, double>{
+    final Map<double, double> barWithSubtitle = <double, double>{
       1.0: 64,
       1.5: 87,
       2.0: 116,
     };
-    const Map<double, double> rowSubtitleOnly = <double, double>{
+    final Map<double, double> rowSubtitleOnly = <double, double>{
       1.0: 24,
       1.5: 36,
       2.0: 48,
