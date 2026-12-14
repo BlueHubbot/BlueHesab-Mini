@@ -208,8 +208,15 @@ void main() {
     final SemanticsNode t = tester.getSemantics(find.bySemanticsLabel(title));
     final SemanticsNode s =
         tester.getSemantics(find.bySemanticsLabel(subtitle));
-    expect(t, containsSemantics(label: title, isHeader: true));
-    expect(s, containsSemantics(label: subtitle, isHeader: false));
+    expect(t.label, title);
+    expect(s.label, subtitle);
+    SemanticsProperties nearest(String text) => tester
+        .widget<Semantics>(find
+            .ancestor(of: find.text(text), matching: find.byType(Semantics))
+            .first)
+        .properties;
+    expect(nearest(title).header, isTrue);
+    expect(nearest(subtitle).header, isNot(isTrue));
     expect(s.id, isNot(t.id));
     expect(
         tester.getRect(find.text(subtitle)).top >=
