@@ -20,14 +20,25 @@
 // - Group a) shows only the rows of each state table that exist: the ready
 //   state (T-057…T-060). Loading, error, empty, the compact tooltip (CA-06,
 //   7-16-6) and the focus ring (ESC-014 C) arrive with their packets.
+// - T-078: `PageHeader` (7-15; table 10-3-a row `PageHeader`). Normal:
+//   «امروز» (HMX-02) with «شنبه ۲ آبان» (`date-weekday` of the DS-01 day by
+//   the central formatter) as the Compact bar, and the same subtitle as the
+//   Expanded row (table 7-15-b rows «نوار با زیرعنوان» and «ردیف: فقط
+//   زیرعنوان»). Worst: the long title at text scale 2.0 in the Compact
+//   bar. Each sample sits in a `MediaQuery` of its DS-01 reference view
+//   (no insets), because `PageHeader` takes its form from the window class
+//   (PG-02). The inner page with back and three-dot menu and the two
+//   actions of the worst row wait for `IconButton` (BU-08) and ADR-UI-005.
 
 import 'package:bluehesab_mini/app/formatter_words_fa.dart';
 import 'package:bluehesab_mini/app/label_joins_fa.dart';
+import 'package:bluehesab_mini/core/format/date_formatter.dart';
 import 'package:bluehesab_mini/core/format/money_vm.dart';
 import 'package:bluehesab_mini/core/format/number_formatter.dart';
 import 'package:bluehesab_mini/core/money/money.dart';
 import 'package:bluehesab_mini/design/components/currency_amount.dart';
 import 'package:bluehesab_mini/design/components/label_joins.dart';
+import 'package:bluehesab_mini/design/components/page_header.dart';
 import 'package:bluehesab_mini/design/components/summary_card.dart';
 import 'package:bluehesab_mini/design/copy/copy_catalog.g.dart';
 import 'package:bluehesab_mini/design/text/app_text.dart';
@@ -36,6 +47,7 @@ import 'package:bluehesab_mini/design/tokens/design_tokens.g.dart';
 import 'package:bluehesab_mini/fixtures/app_fixtures.dart';
 import 'package:flutter/material.dart';
 
+import 'sg_samples_fa.dart';
 import 'sg_text.dart';
 
 /// The CA-02 ladder steps, by name, used for the W-01…W-04 samples
@@ -76,6 +88,8 @@ List<String> sgComponentKeys({required bool worst}) {
       'sg.CurrencyAmount.body.$set',
       'sg.CurrencyAmount.zero.$set',
       'sg.SummaryCard.ready.$set',
+      'sg.PageHeader.barSubtitle.$set',
+      'sg.PageHeader.rowSubtitle.$set',
     ];
   }
   return <String>[
@@ -87,8 +101,26 @@ List<String> sgComponentKeys({required bool worst}) {
     'sg.SummaryCard.w06Three.$set',
     'sg.SummaryCard.w06Five.$set',
     'sg.SummaryCard.w01Scale2.$set',
+    'sg.PageHeader.longTitleScale2.$set',
   ];
 }
+
+/// DS-01: the fixed day is a Saturday (`weekdayFromSaturday` 0, DT-03).
+const int sgTodayWeekdayFromSaturday = 0;
+
+/// The DS-01 day as the date layer would hand it to the formatter (the
+/// fixture already carries its Jalali fields; no calendar arithmetic here).
+CalendarDate sgToday() => CalendarDate(
+      calendar: DisplayCalendar.jalali,
+      year: FixtureEnvironment.today.jalaliYear,
+      month: FixtureEnvironment.today.jalaliMonth,
+      day: FixtureEnvironment.today.jalaliDay,
+      weekdayFromSaturday: sgTodayWeekdayFromSaturday,
+    );
+
+/// The DS-01 reference view named [name] (compact, medium, expanded, large).
+FixtureViewport sgViewport(String name) =>
+    FixtureEnvironment.viewports.firstWhere((FixtureViewport v) => v.name == name);
 
 /// The Style Guide components section.
 class SgComponents extends StatelessWidget {
@@ -138,6 +170,8 @@ class SgComponents extends StatelessWidget {
             _subsection(context, c, 'CurrencyAmount', _currencyAmount(context)),
             SizedBox(height: layout.cardGap),
             _subsection(context, c, 'SummaryCard', _summaryCard(context)),
+            SizedBox(height: layout.cardGap),
+            _subsection(context, c, 'PageHeader', _pageHeader(context)),
           ],
         ),
       ),
@@ -310,6 +344,71 @@ class SgComponents extends StatelessWidget {
             label: CopyFa.hmx03Label,
             hero: HeroValue.money(minor: WorstSet.w01.minor, format: format),
           ),
+        ),
+        stretch: true,
+      ),
+    ];
+  }
+
+  // ---- PageHeader (7-15; table 10-3-a row `PageHeader`; HM-01) -----------
+
+  /// [child] laid out as in the DS-01 reference view [view]: its size, no
+  /// insets (PH-09 b), and [textScale] when given. A Compact sample is at
+  /// most the view's width wide.
+  Widget _inView(BuildContext context, FixtureViewport view, Widget child,
+      {TextScaler? textScale}) {
+    final MediaQueryData mq = MediaQuery.of(context);
+    final Widget sized = view.name == 'compact'
+        ? Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: view.width.toDouble()),
+              child: child,
+            ),
+          )
+        : child;
+    return MediaQuery(
+      data: mq.copyWith(
+        size: Size(view.width.toDouble(), view.height.toDouble()),
+        padding: EdgeInsets.zero,
+        viewPadding: EdgeInsets.zero,
+        viewInsets: EdgeInsets.zero,
+        textScaler: textScale ?? mq.textScaler,
+      ),
+      child: sized,
+    );
+  }
+
+  List<Widget> _pageHeader(BuildContext context) {
+    final FixtureViewport compact = sgViewport('compact');
+    if (!worst) {
+      final PageHeaderVM home = PageHeaderVM(
+        title: CopyFa.hmx02Title,
+        subtitle: formatDateWeekday(
+          sgToday(),
+          digits: latinDigits ? DigitSet.latin : DigitSet.persian,
+          words: formatterWordsFa(),
+        ),
+      );
+      return <Widget>[
+        _sample(context, 'sg.PageHeader.barSubtitle.normal',
+            _inView(context, compact, PageHeader(vm: home)),
+            stretch: true),
+        _sample(context, 'sg.PageHeader.rowSubtitle.normal',
+            _inView(context, sgViewport('expanded'), PageHeader(vm: home)),
+            stretch: true),
+      ];
+    }
+    return <Widget>[
+      _sample(
+        context,
+        'sg.PageHeader.longTitleScale2.worst',
+        _inView(
+          context,
+          compact,
+          const PageHeader(vm: PageHeaderVM(title: sgPageHeaderWorstTitle)),
+          textScale:
+              const TextScaler.linear(sgTextScaleMax / sgTextScaleOne),
         ),
         stretch: true,
       ),
