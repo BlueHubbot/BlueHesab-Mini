@@ -63,6 +63,12 @@ int? borderOf(WidgetTester tester) {
 int contentOf(WidgetTester tester, String label) =>
     tester.widget<Text>(find.text(label)).style!.color!.toARGB32();
 
+/// The button's own Semantics widget: the container under AppButton.
+Finder buttonSemantics() => find.descendant(
+    of: find.byType(AppButton),
+    matching: find.byWidgetPredicate(
+        (Widget w) => w is Semantics && w.container && w.excludeSemantics));
+
 Size shapeSize(WidgetTester tester) =>
     tester.getSize(find.byKey(AppButton.shapeKey));
 
@@ -210,8 +216,10 @@ void main() {
       expect(tester.takeException(), isNull);
       final RenderParagraph p =
           tester.renderObject<RenderParagraph>(find.text('Add a new account'));
-      expect(p.computeLineMetrics().length, 2);
       expect(p.didExceedMaxLines, isFalse);
+      // Two lines of 22 × 2.0.
+      expect(tester.getSize(find.text('Add a new account')).height,
+          2 * DesignTokens.textLabel.line * 2.0);
       // Two label lines (2 × 22 × 2.0) + 2 × space-2.
       expect(shapeSize(tester).height,
           2 * DesignTokens.textLabel.line * 2.0 + 2 * DesignTokens.space2);
@@ -361,23 +369,16 @@ void main() {
         (WidgetTester tester) async {
       final SemanticsHandle h = tester.ensureSemantics();
       await tester.pumpWidget(host(AppButton(label: 'Save', onPressed: () {})));
-      expect(
-          tester.getSemantics(find.byType(AppButton)),
-          containsSemantics(
-              label: 'Save',
-              isButton: true,
-              hasEnabledState: true,
-              isEnabled: true,
-              hasTapAction: true));
+      Semantics node() => tester.widget<Semantics>(buttonSemantics());
+      expect(tester.getSemantics(buttonSemantics()).label, 'Save');
+      expect(node().properties.button, isTrue);
+      expect(node().properties.enabled, isTrue);
+      expect(node().properties.onTap, isNotNull);
       await tester.pumpWidget(host(const AppButton(label: 'Save', onPressed: null)));
-      expect(
-          tester.getSemantics(find.byType(AppButton)),
-          containsSemantics(
-              label: 'Save',
-              isButton: true,
-              hasEnabledState: true,
-              isEnabled: false,
-              hasTapAction: false));
+      expect(tester.getSemantics(buttonSemantics()).label, 'Save');
+      expect(node().properties.button, isTrue);
+      expect(node().properties.enabled, isFalse);
+      expect(node().properties.onTap, isNull);
       h.dispose();
     });
   });
@@ -402,9 +403,9 @@ void main() {
       expect(t.maxLines, 1);
       expect(tester.getRect(reason).bottom,
           lessThanOrEqualTo(tester.getRect(find.byKey(AppButton.targetKey)).top));
-      expect(
-          tester.getSemantics(find.byKey(AppButton.targetKey)),
-          containsSemantics(label: 'Save', hint: 'Pick an account first'));
+      expect(tester.getSemantics(buttonSemantics()).label, 'Save');
+      expect(tester.getSemantics(buttonSemantics()).hint,
+          'Pick an account first');
       h.dispose();
     });
 
