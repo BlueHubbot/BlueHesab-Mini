@@ -7,7 +7,7 @@ import 'package:bluehesab_mini/app/theme/app_theme_controller.dart';
 import 'package:flutter/widgets.dart';
 
 export 'package:bluehesab_mini/app/bootstrap/app_shell.dart'
-    show BlueHesabApp, EmptyRtlPage, startThemeEngine;
+    show BlueHesabApp, HomeRoute, startThemeEngine;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();

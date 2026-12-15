@@ -1,6 +1,7 @@
 // T-075: the app shell paints the stored theme from the first frame
 // (ADR-UI-011 §1–§2, TK-03), stays right-to-left, and the release entry
 // point keeps native code behind the conditional import (ADR-0009 §1).
+// T-077: the root page is now the Home page.
 
 import 'dart:io';
 
@@ -12,6 +13,7 @@ import 'package:bluehesab_mini/core/settings/settings_store.dart';
 import 'package:bluehesab_mini/core/settings/theme_setting_types.dart';
 import 'package:bluehesab_mini/design/theme/app_colors.dart';
 import 'package:bluehesab_mini/design/tokens/design_tokens.g.dart';
+import 'package:bluehesab_mini/features/home/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,7 +24,7 @@ Future<void> pumpShell(WidgetTester tester, AppThemeController c) async {
 }
 
 BuildContext pageContext(WidgetTester tester) =>
-    tester.element(find.byKey(const Key('empty-rtl-page')));
+    tester.element(find.byKey(HomePage.pageKey));
 
 Future<void> done(WidgetTester tester, AppThemeController c) async {
   await tester.pumpWidget(const SizedBox.shrink());
