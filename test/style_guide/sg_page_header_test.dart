@@ -10,7 +10,6 @@ import 'package:bluehesab_mini/core/format/number_formatter.dart';
 import 'package:bluehesab_mini/design/components/page_header.dart';
 import 'package:bluehesab_mini/design/copy/copy_catalog.g.dart';
 import 'package:bluehesab_mini/design/tokens/design_tokens.g.dart';
-import 'package:bluehesab_mini/fixtures/app_fixtures.dart';
 import 'package:bluehesab_mini/style_guide/src/sg_components.dart';
 import 'package:bluehesab_mini/style_guide/src/sg_samples_fa.dart';
 import 'package:bluehesab_mini/style_guide/style_guide_main.dart';
