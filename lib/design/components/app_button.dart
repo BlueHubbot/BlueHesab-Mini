@@ -241,10 +241,17 @@ class _AppButtonState extends State<AppButton> with TickerProviderStateMixin {
           : Center(widthFactor: 1, heightFactor: 1, child: shape),
     );
 
+    // 7-2: hover is for the mouse only; a MouseRegion gets no enter/exit
+    // from touch.
+    target = MouseRegion(
+      cursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
+      onEnter: (_) => _setHover(true),
+      onExit: (_) => _setHover(false),
+      child: target,
+    );
+
     target = FocusableActionDetector(
       enabled: _enabled,
-      mouseCursor: _enabled ? SystemMouseCursors.click : MouseCursor.defer,
-      onShowHoverHighlight: _setHover,
       shortcuts: const <ShortcutActivator, Intent>{
         SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
         SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
