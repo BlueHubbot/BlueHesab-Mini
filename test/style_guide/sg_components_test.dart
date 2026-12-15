@@ -57,6 +57,8 @@ void main() {
     expect(tokens < components, isTrue);
     expect(components < amount, isTrue);
     expect(amount < card, isTrue);
+    final double header = tester.getTopLeft(_key('sg.component.PageHeader')).dy;
+    expect(card < header, isTrue, reason: 'table 7-0: 7-5 before 7-15');
     expect(tester.takeException(), isNull);
   });
 
@@ -78,8 +80,9 @@ void main() {
     await _tap(tester, 'sg.control.worst');
     final List<String> keys = sgComponentKeys(worst: true);
     // 4 amounts x 6 steps + 3 IRR compact (T-065: W-03 has no compact
-    // form, T-064 non-goal) + 3 cards (W-06 three, W-06 five, W-01 x2.0).
-    expect(keys.length, 4 * sgAmountSteps.length + 3 + 3);
+    // form, T-064 non-goal) + 3 cards (W-06 three, W-06 five, W-01 x2.0)
+    // + 1 PageHeader (long title x2.0, T-078).
+    expect(keys.length, 4 * sgAmountSteps.length + 3 + 3 + 1);
     expect(keys, isNot(contains('sg.CurrencyAmount.w03.compact.worst')));
     for (final String k in keys) {
       expect(_key(k), findsOneWidget, reason: k);
