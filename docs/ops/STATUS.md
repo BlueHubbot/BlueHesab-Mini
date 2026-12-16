@@ -829,6 +829,13 @@ PR #51 ادغام شد (`492faf0`)؛ پس تصمیم‌های صاحب محصو�
 | T-079 (PR تازه) | `AppButton` نسخه‌ی ۰ در `lib/design/components/`: پنج واریانت (پرکننده‌ی `primary` بیرون `AccentScope` همان `primary`؛ برچسب `tertiary` با `primary-text` طبق SE-13)، سه اندازه با ارتفاع BU-10 (۳۶/۴۱/۵۲، ۴۴/۴۹/۶۰، ۴۸/۴۹/۶۰)، ناحیه‌ی لمس دست‌کم ۴۴ (CM-04)، برچسب دوخطی (BU-03، CM-07)، hover فقط ماوس و pressed با MO-01 از راه `MotionHandle`، disabled با سطح ۰٫۱۲ و محتوای ۰٫۳۸، خط دلیل BU-06؛ بدون آیکون (ADR-UI-005)، loading (MO-13) و حلقه‌ی فوکوس (ADR-UI-012)؛ ۲۹ آزمون تازه، CI سبز (۷۰۶ آزمون) |
 | بعدی | بازبینی و ادغام T-079؛ `EmptyState` (۷-۱۲) با `AppButton` برای حالت بی‌حساب خانه (HMX-04)؛ ردیف `Button` جدول ۱۰-۳-الف در Style Guide؛ loading دکمه (BU-04، MO-13)؛ ADR-UI-004، ADR-UI-012 و GTX-01 با صاحب محصول |
 
+## M1 — اجرای زمان‌بندی‌شده (2026-12-16)
+| مورد | وضعیت |
+|---|---|
+| T-079 (PR #109) | بازبینی مستقل و ادغام شد (`ad5c3dc`، ۱۱ check سبز؛ macOS و iOS بار اول بی‌آنکه گامی اجرا شود لغو شده بودند و با اجرای دوباره سبز شدند)؛ packet → MERGED؛ `AppButton` v0 روی main |
+| T-080 (PR تازه) | `EmptyState` نسخه‌ی ۰، فقط اندازه‌ی `small` (محتوای کارت، ST-05): پیام `body` با `text-secondary` در start که می‌شکند و بریده نمی‌شود، حداکثر یک `AppButton` `secondary` `md` با فاصله‌ی `space-3`؛ ارتفاع‌های جدول ۷-۱۲-ب (۲۸/۴۲/۵۶ و ۸۴/۱۰۳/۱۲۸)؛ assertهای ST-04/ST-05؛ Semantics بدون header و liveRegion (ST-11)؛ مدل‌های `StateVM`/`StateAction`؛ `regular` و `ErrorState` منتظر آیکون (ADR-UI-005)؛ ۲۴ آزمون تازه (۷۳۰ آزمون) |
+| بعدی | بازبینی و ادغام T-080؛ حالت بی‌حساب کارت موجودی خانه (HM-03، HMX-04) با `EmptyState` small — به use-case حساب‌ها نیاز دارد؛ ردیف‌های `Button` و `EmptyState` جدول ۱۰-۳-الف در Style Guide؛ ADR-UI-005 (مجموعه‌ی آیکون) پیش‌نیاز `regular`، `ErrorState` و `IconButton`؛ ADR-UI-004، ADR-UI-012 و GTX-01 با صاحب محصول |
+
 ## تصمیم‌هایی که از صاحب محصول لازم است (D3)
 - اکنون: پذیرش رسمی ADR-UI-004 (تقویم شمسی با محاسبه‌ی خودی پشت درگاه تقویم؛ همان تصمیم ۲۰۲۶-۱۱-۱۶)؛ پیش‌نیاز لایه‌ی تاریخ مرکزی و زیرعنوان تاریخ خانه.
 - اکنون: پذیرش ADR-UI-012 (توکن‌های فوکوس: `state-opacity.focus-layer` ۰٫۱۰، `size.focus-ring-width` ۲، `size.focus-ring-offset` ۲؛ ADVISOR_REPLY-014 C، AX-07)؛ پیش‌نویس در T-063؛ پیش از نمایش خانه در GTX-01 روی دسکتاپ.
