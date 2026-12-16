@@ -11,7 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const String message = 'Add an account.';
+// Short enough to stay on one line at s = 2.0 (8 × 32 px < 360).
+const String message = 'No data.';
 const String label = 'Create';
 
 Widget host(
