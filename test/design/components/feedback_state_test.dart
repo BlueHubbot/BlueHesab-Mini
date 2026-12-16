@@ -75,19 +75,19 @@ int ownCount(WidgetTester tester, Type type) {
 
 void main() {
   group('table 7-12-b: small heights at width 360 (ST-13 item 1)', () {
-    const Map<double, (double, double)> expected = <double, (double, double)>{
-      1.0: (28, 84),
-      1.5: (42, 103),
-      2.0: (56, 128),
-    };
-    for (final MapEntry<double, (double, double)> e in expected.entries) {
-      testWidgets('s = ${e.key}: message ${e.value.$1}, with button '
-          '${e.value.$2}', (WidgetTester tester) async {
-        await tester.pumpWidget(host(small(), scale: e.key));
-        expect(blockSize(tester), Size(360, e.value.$1));
+    const List<(double, double, double)> expected = <(double, double, double)>[
+      (1.0, 28, 84),
+      (1.5, 42, 103),
+      (2.0, 56, 128),
+    ];
+    for (final (double s, double msg, double withButton) in expected) {
+      testWidgets('s = $s: message $msg, with button $withButton',
+          (WidgetTester tester) async {
+        await tester.pumpWidget(host(small(), scale: s));
+        expect(blockSize(tester), Size(360, msg));
 
-        await tester.pumpWidget(host(small(onPressed: () {}), scale: e.key));
-        expect(blockSize(tester), Size(360, e.value.$2));
+        await tester.pumpWidget(host(small(onPressed: () {}), scale: s));
+        expect(blockSize(tester), Size(360, withButton));
       });
     }
 
