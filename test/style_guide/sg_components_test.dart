@@ -1,5 +1,5 @@
 // T-061 widget tests of the Style Guide components section (T-065: W-03,
-// W-06 cards): SGX-09 title,
+// W-06 cards; T-081: AppButton, EmptyState): SGX-09 title,
 // table 7-0 order, every table 10-3-a sample under its SG-06 key in both
 // datasets (SG-06, SG-07), the HM-03 card's SC-09 label from FMX-10/FMX-11,
 // the SGX-05 digits and the theme control reaching the components (TK-03).
@@ -52,13 +52,17 @@ void main() {
     final double components = tester
         .getTopLeft(_key('sg.section.components.title'))
         .dy;
+    final double button = tester.getTopLeft(_key('sg.component.AppButton')).dy;
     final double amount = tester.getTopLeft(_key('sg.component.CurrencyAmount')).dy;
     final double card = tester.getTopLeft(_key('sg.component.SummaryCard')).dy;
     expect(tokens < components, isTrue);
-    expect(components < amount, isTrue);
+    expect(components < button, isTrue);
+    expect(button < amount, isTrue, reason: 'table 7-0: 7-2 before 7-4');
     expect(amount < card, isTrue);
+    final double empty = tester.getTopLeft(_key('sg.component.EmptyState')).dy;
     final double header = tester.getTopLeft(_key('sg.component.PageHeader')).dy;
-    expect(card < header, isTrue, reason: 'table 7-0: 7-5 before 7-15');
+    expect(card < empty, isTrue, reason: 'table 7-0: 7-5 before 7-12');
+    expect(empty < header, isTrue, reason: 'table 7-0: 7-12 before 7-15');
     expect(tester.takeException(), isNull);
   });
 
@@ -81,8 +85,9 @@ void main() {
     final List<String> keys = sgComponentKeys(worst: true);
     // 4 amounts x 6 steps + 3 IRR compact (T-065: W-03 has no compact
     // form, T-064 non-goal) + 3 cards (W-06 three, W-06 five, W-01 x2.0)
-    // + 1 PageHeader (long title x2.0, T-078).
-    expect(keys.length, 4 * sgAmountSteps.length + 3 + 3 + 1);
+    // + 1 PageHeader (long title x2.0, T-078) + 2 AppButton (146 px x2.0)
+    // + 1 EmptyState (small x2.0, T-081).
+    expect(keys.length, 4 * sgAmountSteps.length + 3 + 3 + 1 + 2 + 1);
     expect(keys, isNot(contains('sg.CurrencyAmount.w03.compact.worst')));
     for (final String k in keys) {
       expect(_key(k), findsOneWidget, reason: k);
