@@ -15,10 +15,20 @@
 // by the parent (KN-03, KN-06); SC-01 padding is `space-4` on all sides at
 // every window class, never `card-padding` (decision A1). The focus layer and
 // ring wait for the token ADR (decision C, D3).
+//
+// T-083: the 7-5 card states, `empty` only (HM-03, HMX-04; SC-02, ST-05).
+// In a non-ready state the CM-12 frame stays and `EmptyState` small sits
+// inside the `space-4` padding; the label and the number are not built
+// (7-5 states table). D0 (T-083): the 7-5 sketch keeps `label` and `hero`
+// required in every state, which Dart cannot make conditional, so the
+// non-ready hero card has its own constructor [SummaryCard.heroState].
+// `loading` (Skeleton, MO-12) and `error` (ErrorState, ADR-UI-005) assert
+// until their components exist.
 
 import 'package:bluehesab_mini/core/format/money_vm.dart';
 import 'package:bluehesab_mini/design/components/bidi_text.dart';
 import 'package:bluehesab_mini/design/components/currency_amount.dart';
+import 'package:bluehesab_mini/design/components/feedback_state.dart';
 import 'package:bluehesab_mini/design/components/label_joins.dart';
 import 'package:bluehesab_mini/design/text/app_text.dart';
 import 'package:bluehesab_mini/design/theme/app_colors.dart';
@@ -28,6 +38,9 @@ import 'package:flutter/widgets.dart';
 
 /// Where a hero card sits; the hero number's role comes from here (SC-03).
 enum SummaryPlacement { homeBalance, moduleHero }
+
+/// The state of a card (7-5, CM-03).
+enum CardState { ready, loading, error, empty }
 
 /// The main number of a card (7-5).
 sealed class HeroValue {
@@ -169,6 +182,8 @@ class SummaryCard extends StatelessWidget {
   })  : title = null,
         comparisonText = null,
         progress = null,
+        state = CardState.ready,
+        stateContent = null,
         assert(rows.length <= 2, 'HI-03: at most two rows'),
         assert(
           rows.every((SummaryRowVM r) => r.label == null) ||
@@ -194,9 +209,35 @@ class SummaryCard extends StatelessWidget {
         hero = value,
         rows = const <SummaryRowVM>[],
         finePrint = null,
+        state = CardState.ready,
+        stateContent = null,
         assert(summaryWordCount(title) <= 3, 'HI-04: at most three words'),
         assert(_progressOk(progress),
             'SC-02: fraction above 1 needs a statusText');
+
+  /// Level-1 hero card in a non-ready state (7-5 states table): the frame
+  /// with [stateContent] as `EmptyState` small; no label, number or rows
+  /// are built and the card itself is not tappable (only the state's own
+  /// button works).
+  SummaryCard.heroState({
+    super.key,
+    required SummaryPlacement this.placement,
+    required this.state,
+    required StateVM this.stateContent,
+  })  : label = null,
+        title = null,
+        hero = null,
+        joins = null,
+        rows = const <SummaryRowVM>[],
+        finePrint = null,
+        comparisonText = null,
+        progress = null,
+        onTap = null,
+        assert(state != CardState.ready, 'heroState is for a non-ready card'),
+        assert(state == CardState.empty,
+            'T-083: only empty; loading and error wait for Skeleton/ErrorState'),
+        assert(stateContent.retry == null,
+            'SC-02: the empty state takes StateVM.empty');
 
   static bool _progressOk(SummaryProgress? p) {
     if (p == null || p.fraction <= 1) {
@@ -209,26 +250,32 @@ class SummaryCard extends StatelessWidget {
   final SummaryPlacement? placement;
   final String? label;
   final String? title;
-  final HeroValue hero;
+  final HeroValue? hero;
   final List<SummaryRowVM> rows;
   final String? finePrint;
   final String? comparisonText;
   final SummaryProgress? progress;
 
   /// SC-09 label joins (FMX-10, FMX-11) from the composition root (KN-06).
-  final LabelJoins joins;
+  final LabelJoins? joins;
+
+  /// The card state (7-5); [CardState.ready] for the ready constructors.
+  final CardState state;
+
+  /// What a non-ready card shows (7-12); null when [state] is ready.
+  final StateVM? stateContent;
 
   /// Non-null only when the card has a detail page (SC-07, HI-05).
   final VoidCallback? onTap;
 
   bool get _isHero => placement != null;
 
-  MoneyVM? _money() => switch (hero) {
+  MoneyVM? _money() => switch (hero!) {
         final MoneyHero h => h.format(h.minor),
         CountHero() => null,
       };
 
-  String _heroSpoken(MoneyVM? money) => switch (hero) {
+  String _heroSpoken(MoneyVM? money) => switch (hero!) {
         MoneyHero() => money!.semanticsLabel,
         CountHero(:final String spokenText) => spokenText,
       };
@@ -236,13 +283,13 @@ class SummaryCard extends StatelessWidget {
   /// SC-09: label or title; the main number's spoken value; each row (FMX-11
   /// when labelled); the comparison; the progress label and status; the fine
   /// print; folded left with FMX-10.
-  String _semanticsLabel(MoneyVM? money) => joins.join(<String>[
+  String _semanticsLabel(MoneyVM? money) => joins!.join(<String>[
         (_isHero ? label : title)!,
         _heroSpoken(money),
         for (final SummaryRowVM r in rows)
           r.label == null
               ? r.spoken
-              : joins.labelled(title: r.label!, value: r.spoken),
+              : joins!.labelled(title: r.label!, value: r.spoken),
         if (comparisonText != null) comparisonText!,
         if (progress != null) progress!.semanticLabel,
         if (progress?.statusText != null) progress!.statusText!,
@@ -444,9 +491,31 @@ class SummaryCard extends StatelessWidget {
     ];
   }
 
+  /// CM-12: surface, 1px border, radius-lg, no shadow; `space-4` padding.
+  static Widget _frame(TokenColors colors, Widget child) => DecoratedBox(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          border: Border.all(color: colors.border),
+          borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(DesignTokens.space4),
+          child: child,
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final TokenColors colors = context.colors;
+    final StateVM? content = stateContent;
+    if (state != CardState.ready && content != null) {
+      // 7-5 states table, ST-05, ST-11: the EmptyState block keeps its own
+      // semantics node (message) and its button's node; the frame adds none.
+      return _frame(
+        colors,
+        EmptyState(vm: content, size: StateSize.small),
+      );
+    }
     final MoneyVM? money = _money();
     assert(
       placement != SummaryPlacement.homeBalance ||
@@ -454,22 +523,14 @@ class SummaryCard extends StatelessWidget {
           money.tone == AmountTone.neutral,
       'SC-03, VI-20: the homeBalance number is always neutral',
     );
-    final Widget frame = DecoratedBox(
-      // CM-12: surface, 1px border, radius-lg, no shadow.
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.border),
-        borderRadius: BorderRadius.circular(DesignTokens.radiusLg),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(DesignTokens.space4),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: _isHero
-              ? _heroChildren(context, money)
-              : _numberChildren(context, money),
-        ),
+    final Widget frame = _frame(
+      colors,
+      Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: _isHero
+            ? _heroChildren(context, money)
+            : _numberChildren(context, money),
       ),
     );
     Widget card = Semantics(

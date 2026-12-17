@@ -3,6 +3,8 @@
 // depend on how the test font draws Persian (MC-17 applies to lib/ only).
 
 import 'package:bluehesab_mini/core/format/money_vm.dart';
+import 'package:bluehesab_mini/design/components/app_button.dart';
+import 'package:bluehesab_mini/design/components/feedback_state.dart';
 import 'package:bluehesab_mini/design/components/label_joins.dart';
 import 'package:bluehesab_mini/design/components/page_header.dart';
 import 'package:bluehesab_mini/design/components/summary_card.dart';
@@ -224,5 +226,54 @@ void main() {
             rtl ? 300 : 0);
       });
     }
+  });
+
+  // T-083 (HM-03, HMX-04; 7-5 states table): no active account.
+  group('balance card without accounts (HM-03, HMX-04)', () {
+    HomePage emptyPage({VoidCallback? onCreate}) => HomePage(
+          vm: HomeVM(
+            title: title,
+            balanceEmpty: StateVM.empty(
+              title: 'Create your first account.',
+              action: onCreate == null
+                  ? null
+                  : StateAction(label: 'Create', onPressed: onCreate),
+            ),
+          ),
+          joins: joins,
+        );
+
+    testWidgets('EmptyState small inside the balance card, no number',
+        (tester) async {
+      await pumpWindow(tester, emptyPage());
+      final Finder card = find.byKey(HomePage.balanceKey);
+      expect(card, findsOneWidget);
+      expect(
+          find.descendant(of: card, matching: find.byType(EmptyState)),
+          findsOneWidget);
+      expect(find.text('Create your first account.'), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('summary-hero-number')),
+          findsNothing);
+      expect(find.byType(AppButton), findsNothing);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('with an action, the button calls it', (tester) async {
+      int taps = 0;
+      await pumpWindow(tester, emptyPage(onCreate: () => taps++));
+      expect(find.byType(AppButton), findsOneWidget);
+      await tester.tap(find.byType(AppButton));
+      expect(taps, 1);
+    });
+
+    test('ready and empty together assert', () {
+      expect(
+          () => HomeVM(
+                title: title,
+                balance: balance,
+                balanceEmpty: const StateVM.empty(title: 'x'),
+              ),
+          throwsAssertionError);
+    });
   });
 }

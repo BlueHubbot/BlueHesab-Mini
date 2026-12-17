@@ -7,7 +7,11 @@
 //
 // Not in this slice (T-077 non-goals): `DaySummaryVM` (HM-02, DM-01) and the
 // module widgets (HM-04, HM-05) join `HomeVM` with their packets.
+//
+// T-083: the balance card's no-account state (HM-03, HMX-04) as a
+// `StateVM.empty` whose texts come from the catalog.
 
+import 'package:bluehesab_mini/design/components/feedback_state.dart';
 import 'package:bluehesab_mini/design/components/summary_card.dart';
 
 /// The HM-03 balance card: the values of `SummaryCard.hero` with placement
@@ -39,7 +43,13 @@ class BalanceCardVM {
 /// What the Home page shows (HM-01).
 class HomeVM {
   /// Creates the Home values.
-  const HomeVM({required this.title, this.dateText, this.balance});
+  const HomeVM({
+    required this.title,
+    this.dateText,
+    this.balance,
+    this.balanceEmpty,
+  }) : assert(balance == null || balanceEmpty == null,
+            'HM-03: the balance card is ready or empty, not both');
 
   /// Page title (HMX-02).
   final String title;
@@ -48,7 +58,10 @@ class HomeVM {
   /// (ADR-UI-004).
   final String? dateText;
 
-  /// The balance card (HM-03); null while there is no account data. The
-  /// no-account `EmptyState` (HMX-04) arrives with its packet.
+  /// The balance card (HM-03); null while there is no balance data.
   final BalanceCardVM? balance;
+
+  /// The balance card with no active account (HM-03, HMX-04): `EmptyState`
+  /// small in the card frame. Null when accounts exist or are not known yet.
+  final StateVM? balanceEmpty;
 }
