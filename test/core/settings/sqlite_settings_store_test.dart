@@ -6,6 +6,7 @@
 import 'dart:io';
 
 import 'package:bluehesab_mini/core/persistence/app_database.dart';
+import 'package:bluehesab_mini/core/persistence/app_schema.dart';
 import 'package:bluehesab_mini/core/persistence/open_app_database.dart';
 import 'package:bluehesab_mini/core/settings/settings.dart';
 import 'package:bluehesab_mini/core/settings/settings_keys.dart';
@@ -92,7 +93,7 @@ void main() {
       final AppDatabase second = openAppDatabase(path);
       expect(await SqliteSettingsStore(second).readAll(),
           const <SettingRow>[SettingRow('ui.weekStart', '"sat"', t1)]);
-      expect(await second.userVersion(), 1);
+      expect(await second.userVersion(), appMigrations.length);
       await second.close();
     });
 
