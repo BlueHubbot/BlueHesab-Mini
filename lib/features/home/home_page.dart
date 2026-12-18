@@ -15,6 +15,7 @@
 // - The header is fixed in Compact and Medium and only the content scrolls
 //   (PH-02); in Expanded and Large it scrolls with the content (7-16-08).
 
+import 'package:bluehesab_mini/design/components/feedback_state.dart';
 import 'package:bluehesab_mini/design/components/label_joins.dart';
 import 'package:bluehesab_mini/design/components/page_header.dart';
 import 'package:bluehesab_mini/design/components/summary_card.dart';
@@ -66,8 +67,18 @@ class HomePage extends StatelessWidget {
 
   List<Widget> _cards() {
     final BalanceCardVM? b = vm.balance;
+    final StateVM? empty = vm.balanceEmpty;
     return <Widget>[
-      if (b != null)
+      // T-083 (HM-03, HMX-04): no active account → EmptyState small in the
+      // balance card frame (7-5 states table).
+      if (empty != null)
+        SummaryCard.heroState(
+          key: balanceKey,
+          placement: SummaryPlacement.homeBalance,
+          state: CardState.empty,
+          stateContent: empty,
+        )
+      else if (b != null)
         SummaryCard.hero(
           key: balanceKey,
           placement: SummaryPlacement.homeBalance,

@@ -1,11 +1,17 @@
 // T-075: native app storage (ADR-0003; MG-01, MG-03). The directory is
 // injected (a temp folder) because `path_provider` has no platform channel
 // in `flutter test`. Synthetic data only.
+// T-083: the accounts port shares the one connection (ADR-0003, CM-01).
 
 import 'dart:io';
 
 import 'package:bluehesab_mini/app/bootstrap/app_storage_base.dart';
 import 'package:bluehesab_mini/app/bootstrap/app_storage_native.dart';
+import 'package:bluehesab_mini/core/accounts/account.dart';
+import 'package:bluehesab_mini/core/accounts/account_repository.dart';
+import 'package:bluehesab_mini/core/accounts/account_use_cases.dart';
+import 'package:bluehesab_mini/core/accounts/sqlite_account_repository.dart';
+import 'package:bluehesab_mini/core/money/money.dart';
 import 'package:bluehesab_mini/core/persistence/app_database.dart';
 import 'package:bluehesab_mini/core/persistence/open_app_database.dart';
 import 'package:bluehesab_mini/core/settings/settings.dart';
@@ -82,5 +88,29 @@ void main() {
     expect(storage.persistent, isTrue);
     expect(storage.openError, isNull);
     await storage.close();
+  });
+
+  test('T-083: accounts live in the same file and survive close and reopen',
+      () async {
+    final AppStorage first = await openNativeAppStorage(() async => dir);
+    expect(first.accounts, isA<SqliteAccountRepository>());
+    expect(await ListActiveAccounts(first.accounts)(), isEmpty);
+    final Account made = await CreateAccount(first.accounts)(
+        name: 'Wallet',
+        kind: AccountKind.cash,
+        opening: Money(BigInt.zero, Currency.irr));
+    await first.close();
+
+    final AppStorage second = await openNativeAppStorage(() async => dir);
+    expect(await ListActiveAccounts(second.accounts)(), <Account>[made]);
+    await second.close();
+  });
+
+  test('T-083: the memory fallback has an empty in-memory account store',
+      () async {
+    final AppStorage storage = await openNativeAppStorage(
+        () async => throw const FileSystemException('no support directory'));
+    expect(storage.accounts, isA<InMemoryAccountRepository>());
+    expect(await ListActiveAccounts(storage.accounts)(), isEmpty);
   });
 }

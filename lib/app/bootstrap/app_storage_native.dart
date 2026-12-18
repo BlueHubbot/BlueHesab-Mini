@@ -5,6 +5,7 @@
 
 import 'dart:io';
 
+import 'package:bluehesab_mini/core/accounts/sqlite_account_repository.dart';
 import 'package:bluehesab_mini/core/persistence/app_database.dart';
 import 'package:bluehesab_mini/core/persistence/open_app_database.dart';
 import 'package:bluehesab_mini/core/settings/sqlite_settings_store.dart';
@@ -36,7 +37,8 @@ Future<AppStorage> openNativeAppStorage(
     // drift opens lazily: force the open (and its migration or refusal)
     // here, not later inside the first theme refresh.
     await opened.userVersion();
-    return AppStorage.persistent(SqliteSettingsStore(opened), opened.close);
+    return AppStorage.persistent(SqliteSettingsStore(opened), opened.close,
+        accounts: SqliteAccountRepository(opened));
   } on Object catch (error) {
     try {
       await db?.close();
