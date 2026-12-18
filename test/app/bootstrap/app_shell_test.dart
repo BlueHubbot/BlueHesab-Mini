@@ -180,6 +180,7 @@ List<String> nativeHits(String path, String source) {
     'package:drift/native.dart',
     'package:path_provider/',
     'open_app_database.dart',
+    'recovery_copy.dart',
     'app_storage_native.dart',
   ];
   return <String>[
