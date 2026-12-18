@@ -3,7 +3,7 @@
 // `app_storage_native.dart` alone, so the web demo never compiles it
 // (ADR-0009 §1).
 //
-// Promoted from the T-002 spike (`spike/money/lib/src/recovery.dart`,
+// Promoted from the T-002 money spike (its `recovery.dart`; README
 // finding 9): the schema version is read from the SQLite file header
 // (offset 60, big-endian `user_version`), so no connection is opened before
 // the copy. Changes on promotion (D0, T-084):
