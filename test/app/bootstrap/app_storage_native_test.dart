@@ -59,7 +59,8 @@ void main() {
     await db.customStatement(
         'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)',
         <Object?>['ui.theme', '"plum"', '2026-12-13T06:00:00.000Z']);
-    await db.customStatement('PRAGMA user_version = 3');
+    await db.customStatement(
+        'PRAGMA user_version = ${appMigrations.length + 1}');
     await db.close();
     final List<int> bytes = dbFile(dir).readAsBytesSync();
 
