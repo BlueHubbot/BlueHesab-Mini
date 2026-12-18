@@ -51,7 +51,8 @@ void main() {
     test('reads v1 and v2 files without opening a connection', () async {
       expect(sqliteHeaderUserVersion(await v1File(dir)), 1);
       final File v2 = File('${dir.path}/v2.sqlite');
-      final AppDatabase db = openAppDatabase(v2);
+      final AppDatabase db =
+          openAppDatabase(v2, migrations: appMigrations.sublist(0, 2));
       expect(await db.userVersion(), 2);
       await db.close();
       expect(sqliteHeaderUserVersion(v2), 2);

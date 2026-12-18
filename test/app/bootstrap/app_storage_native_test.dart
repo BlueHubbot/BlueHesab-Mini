@@ -139,8 +139,8 @@ void main() {
       return dbFile(dir).readAsBytesSync();
     }
 
-    test('a v1 file is copied, then migrated to v2; the copy equals the '
-        'pre-open bytes', () async {
+    test('a v1 file is copied, then migrated to the build version; the '
+        'copy equals the pre-open bytes', () async {
       final List<int> before = await writeV1();
       final AppStorage storage =
           await openNativeAppStorage(() async => dir, now: fixedNow);
@@ -149,7 +149,7 @@ void main() {
       expect(await Settings(storage.settings).read(SettingsKeys.theme),
           ThemeChoice.plum);
       await storage.close();
-      expect(sqliteHeaderUserVersion(dbFile(dir)), 2);
+      expect(sqliteHeaderUserVersion(dbFile(dir)), appMigrations.length);
       expect(recoveryNames(), <String>['$appDatabaseFileName.recovery-v1-$stamp']);
       expect(
           File('${dbFile(dir).path}.recovery-v1-$stamp').readAsBytesSync(),
