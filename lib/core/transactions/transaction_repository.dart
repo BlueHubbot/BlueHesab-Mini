@@ -29,6 +29,10 @@ abstract interface class TransactionRepository {
 final class InMemoryTransactionRepository implements TransactionRepository {
   final Map<String, Transaction> _rows = <String, Transaction>{};
 
+  /// Every row, deleted or not, in no particular order (read-only; T-087:
+  /// the in-memory QuickAdd history reads it).
+  Iterable<Transaction> get rows => List<Transaction>.unmodifiable(_rows.values);
+
   @override
   Future<void> insert(Transaction transaction) async {
     checkTransactionShape(transaction);
