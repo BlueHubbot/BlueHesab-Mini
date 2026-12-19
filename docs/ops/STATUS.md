@@ -876,6 +876,14 @@ PR #51 ادغام شد (`492faf0`)؛ پس تصمیم‌های صاحب محصو�
 | T-085 (PR تازه) | ذخیره‌ی تراکنش‌ها: گام v3 (`categories` بدون بذر، چون بذر §7 به ردیف‌های کاتالوگ و ADR-UI-005 نیاز دارد؛ `transactions` عین §5)؛ `Transaction` با قاعده‌های شکل و I-04؛ `TransactionRepository` (SQLite و حافظه؛ فهرست هر حساب با انتقال‌های ورودی و خروجی؛ حذف نرم I-06)؛ `accountBalance` با BigInt (I-03، I-07)؛ CI سبز (۸۳۳ آزمون) |
 | بعدی | بازبینی و ادغام T-085؛ جدول `idempotency` و `SaveQuickAdd`/`UndoQuickAdd` (IDP-01…05، UN-01، I-05) با بررسی I-04؛ عدد واقعی موجودی در کارت خانه با `accountBalance`؛ برگه‌ی SD-05 منتظر `AppTextField`/BottomSheet و ADR-UI-012؛ بذر دسته‌ها منتظر ADR-UI-005 |
 
+## M1 — اجرای زمان‌بندی‌شده (2026-12-19)
+| مورد | وضعیت |
+|---|---|
+| T-085 (PR #116) | بازبینی مستقل و ادغام شد (`f99d7e1`، ۱۰ check سبز)؛ packet → MERGED؛ جدول‌های `categories` (بدون بذر) و `transactions`، `TransactionRepository` و `accountBalance` روی main |
+| PR #111 (پذیرش ADR-UI-004) | بدون تغییر؛ ادغام با صاحب محصول (D3) |
+| T-086 (PR تازه) | ثبت و واگرد QuickAdd در لایه‌ی دامنه: گام v4 (`idempotency`)؛ `SaveQuickAdd` (هزینه، درآمد، انتقال؛ IDP-01…06) و `UndoQuickAdd` (UN-01)؛ رکورد و ردیف idempotency در یک تراکنش؛ ثبت کار (task) بیرون از v0.1؛ CI سبز (۸۶۰ آزمون) |
+| بعدی | بازبینی و ادغام T-086؛ `GetQuickAddDefaults` (SD-01…08، TQ-08) یا عدد واقعی موجودی در کارت خانه با `accountBalance`؛ پنجره‌ی QuickAdd به `AppTextField`، `Tabs` و BottomSheet و ADR-UI-012 نیاز دارد؛ بذر دسته‌ها منتظر ADR-UI-005 |
+
 ## تصمیم‌هایی که از صاحب محصول لازم است (D3)
 - اکنون: پذیرش رسمی ADR-UI-004 (تقویم شمسی با محاسبه‌ی خودی پشت درگاه تقویم؛ همان تصمیم ۲۰۲۶-۱۱-۱۶)؛ پیش‌نیاز لایه‌ی تاریخ مرکزی و زیرعنوان تاریخ خانه.
 - اکنون: پذیرش ADR-UI-012 (توکن‌های فوکوس: `state-opacity.focus-layer` ۰٫۱۰، `size.focus-ring-width` ۲، `size.focus-ring-offset` ۲؛ ADVISOR_REPLY-014 C، AX-07)؛ پیش‌نویس در T-063؛ پیش از نمایش خانه در GTX-01 روی دسکتاپ.
