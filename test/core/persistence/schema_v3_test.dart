@@ -41,6 +41,9 @@ Future<void> category(AppDatabase db, String id, String norm,
       <Object?>[id, kind, norm, norm, 'icon-x', t0, t0, archivedAt],
     );
 
+/// Steps v1..v3 only (T-086 added v4).
+final List<Migration> v3Steps = appMigrations.sublist(0, 3);
+
 int _n = 0;
 
 Future<void> tx(
@@ -79,8 +82,9 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('t085_schema_'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  test('MG-01: v1 and v2 are unchanged; v3 is the one new step', () {
-    expect(appMigrations.map((Migration m) => m.version), <int>[1, 2, 3]);
+  test('MG-01: v1 and v2 are unchanged; v3 follows them', () {
+    // T-086: pinned to steps 1..3 now that the build has later steps.
+    expect(v3Steps.map((Migration m) => m.version), <int>[1, 2, 3]);
     expect(<String>[appMigrations[0].checksum, appMigrations[1].checksum],
         releasedChecksums);
   });
@@ -94,9 +98,9 @@ void main() {
     await account(v2, 'a');
     await v2.close();
 
-    final AppDatabase upgraded = openAppDatabase(path);
+    final AppDatabase upgraded = openAppDatabase(path, migrations: v3Steps);
     expect(await upgraded.userVersion(), 3);
-    final AppDatabase fresh = openInMemoryAppDatabase();
+    final AppDatabase fresh = openInMemoryAppDatabase(migrations: v3Steps);
     expect(await fresh.userVersion(), 3);
     expect(await masterSchema(upgraded), await masterSchema(fresh));
     final List<String> schema = await masterSchema(upgraded);

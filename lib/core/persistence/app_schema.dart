@@ -12,6 +12,7 @@ const List<Migration> appMigrations = <Migration>[
   Migration(1, _v1),
   Migration(2, _v2),
   Migration(3, _v3),
+  Migration(4, _v4),
 ];
 
 const List<String> _v1 = <String>[
@@ -102,4 +103,16 @@ const List<String> _v3 = <String>[
   '''CREATE INDEX ix_tx_account_date ON transactions(account_id, occurred_on) WHERE deleted_at IS NULL''',
   '''CREATE INDEX ix_tx_category_date ON transactions(category_id, occurred_on) WHERE deleted_at IS NULL''',
   '''CREATE INDEX ix_tx_external_ref ON transactions(external_ref) WHERE external_ref IS NOT NULL''',
+];
+
+// T-086: `idempotency` (DATA_MODEL §5, verbatim; §8). SaveQuickAdd writes the
+// record and this row in one transaction, so one `client_request_id` names
+// at most one record (I-05).
+const List<String> _v4 = <String>[
+  '''CREATE TABLE idempotency (
+  client_request_id TEXT PRIMARY KEY,
+  record_kind TEXT NOT NULL,
+  record_id TEXT NOT NULL,
+  created_at TEXT NOT NULL
+)''',
 ];
