@@ -6,6 +6,7 @@ import 'dart:io';
 import 'package:bluehesab_mini/core/money/money.dart';
 import 'package:bluehesab_mini/core/persistence/app_database.dart';
 import 'package:bluehesab_mini/core/persistence/app_schema.dart';
+import 'package:bluehesab_mini/core/persistence/migration.dart';
 import 'package:bluehesab_mini/core/persistence/open_app_database.dart';
 import 'package:drift/drift.dart' show QueryRow, driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
@@ -40,6 +41,9 @@ Future<void> insertRaw(AppDatabase db, String id, String norm,
       ],
     );
 
+/// Steps v1 and v2 only (T-085 added v3).
+final List<Migration> v2Steps = appMigrations.sublist(0, 2);
+
 void main() {
   driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
@@ -47,8 +51,8 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('t082_schema_'));
   tearDown(() => dir.deleteSync(recursive: true));
 
-  test('the build has steps v1 and v2 (v1 unchanged: one more step only)', () {
-    expect(appMigrations.map((m) => m.version), <int>[1, 2]);
+  test('the build starts with steps v1 and v2', () {
+    expect(appMigrations.take(2).map((m) => m.version), <int>[1, 2]);
   });
 
   test('MG-04: v1 file upgraded to v2 has the same schema as a fresh v2; '
@@ -62,9 +66,10 @@ void main() {
         <Object?>['ui.theme', '"plum"', '2026-12-17T05:00:00.000Z']);
     await v1.close();
 
-    final AppDatabase upgraded = openAppDatabase(path);
+    // T-085: pinned to v2 now that the build has later steps.
+    final AppDatabase upgraded = openAppDatabase(path, migrations: v2Steps);
     expect(await upgraded.userVersion(), 2);
-    final AppDatabase fresh = openInMemoryAppDatabase();
+    final AppDatabase fresh = openInMemoryAppDatabase(migrations: v2Steps);
     expect(await fresh.userVersion(), 2);
     expect(await masterSchema(upgraded), await masterSchema(fresh));
     expect(await masterSchema(upgraded),
