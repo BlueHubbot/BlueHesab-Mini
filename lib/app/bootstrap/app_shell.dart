@@ -13,6 +13,11 @@
 //   passed only when a create-account callback exists (the SD-05 sheet is
 //   a later packet), so the app never shows a dead button. With accounts the
 //   card stays absent until the balance use-case (DD-06).
+// - T-089: Home asks `GetHomeBalance` once instead: no active account → the
+//   HMX-04 empty state (unchanged); otherwise the ready card with the real
+//   total(s), formatted by the central formatter built from the stored
+//   display settings (MN-01, MN-02, NM-01; SC-05). Month rows wait for the
+//   calendar layer (I-08, ADR-UI-004).
 // - Font: platform default (`system`) until ADR-UI-003 is accepted.
 
 import 'dart:async';
@@ -21,14 +26,15 @@ import 'package:bluehesab_mini/app/label_joins_fa.dart';
 import 'package:bluehesab_mini/app/theme/app_theme_builder.dart';
 import 'package:bluehesab_mini/app/theme/app_theme_controller.dart';
 import 'package:bluehesab_mini/app/theme/theme_switch_observer.dart';
-import 'package:bluehesab_mini/core/accounts/account.dart';
-import 'package:bluehesab_mini/core/accounts/account_use_cases.dart';
+import 'package:bluehesab_mini/core/balance/home_balance.dart';
+import 'package:bluehesab_mini/core/format/money_vm.dart';
 import 'package:bluehesab_mini/core/settings/settings.dart';
 import 'package:bluehesab_mini/core/settings/settings_store.dart';
 import 'package:bluehesab_mini/core/settings/theme_settings.dart';
 import 'package:bluehesab_mini/design/components/feedback_state.dart';
 import 'package:bluehesab_mini/design/copy/copy_catalog.g.dart';
 import 'package:bluehesab_mini/design/theme/custom_theme_contrast.dart';
+import 'package:bluehesab_mini/features/home/home_balance_card.dart';
 import 'package:bluehesab_mini/features/home/home_page.dart';
 import 'package:bluehesab_mini/features/home/home_vm.dart';
 import 'package:flutter/material.dart';
@@ -49,14 +55,17 @@ Future<AppThemeController> startThemeEngine(SettingsStore store,
 /// Root widget: the applied theme, sheets and dialogs holding it
 /// (`ThemeSwitchObserver`), everything right-to-left.
 class BlueHesabApp extends StatelessWidget {
-  const BlueHesabApp({super.key, required this.themes, this.accounts});
+  const BlueHesabApp(
+      {super.key, required this.themes, this.balance, this.formatter});
 
   /// The theme engine; owned by `main`.
   final AppThemeController themes;
 
-  /// The accounts use-case (CM-01); null: Home does not know about accounts
-  /// and shows no balance card.
-  final ListActiveAccounts? accounts;
+  /// The balance use-case (CM-01); null: Home shows no balance card.
+  final GetHomeBalance? balance;
+
+  /// The central money formatter (MN-01); needed with [balance].
+  final MoneyFormatter? formatter;
 
   @override
   Widget build(BuildContext context) => AppThemeBuilder(
@@ -71,17 +80,24 @@ class BlueHesabApp extends StatelessWidget {
             textDirection: TextDirection.rtl,
             child: child ?? const SizedBox.shrink(),
           ),
-          home: HomeRoute(accounts: accounts),
+          home: HomeRoute(balance: balance, formatter: formatter),
         ),
       );
 }
 
-/// The first page: Home with what the app knows today (T-077, T-083).
+/// The first page: Home with what the app knows today (T-077, T-083,
+/// T-089).
 class HomeRoute extends StatefulWidget {
-  const HomeRoute({super.key, this.accounts, this.onCreateAccount});
+  const HomeRoute(
+      {super.key, this.balance, this.formatter, this.onCreateAccount})
+      : assert(balance == null || formatter != null,
+            'MN-01: amounts need the central formatter');
 
-  /// Asked once for the active accounts; null: no balance card.
-  final ListActiveAccounts? accounts;
+  /// Asked once for the card's numbers; null: no balance card.
+  final GetHomeBalance? balance;
+
+  /// Formats every amount on the card (MN-01, CA-01).
+  final MoneyFormatter? formatter;
 
   /// Opens account creation (SD-05); null until that sheet exists, and then
   /// the HMX-04 button is not shown.
@@ -92,8 +108,8 @@ class HomeRoute extends StatefulWidget {
 }
 
 class _HomeRouteState extends State<HomeRoute> {
-  /// Null while unknown (no use-case, or the answer is pending).
-  bool? _hasAccount;
+  /// Null while unknown (no use-case, or the answer is pending or failed).
+  HomeBalance? _balance;
 
   @override
   void initState() {
@@ -102,25 +118,28 @@ class _HomeRouteState extends State<HomeRoute> {
   }
 
   Future<void> _load() async {
-    final ListActiveAccounts? accounts = widget.accounts;
-    if (accounts == null) {
+    final GetHomeBalance? balance = widget.balance;
+    if (balance == null) {
       return;
     }
-    final List<Account> active;
+    final HomeBalance value;
     try {
-      active = await accounts();
+      // No month range until the calendar layer exists (I-08, ADR-UI-004).
+      value = await balance();
     } on Object catch (_) {
       // The card's error state (ErrorState, HM-07) waits for ADR-UI-005;
-      // until then an unreadable list leaves the card absent.
+      // until then an unreadable store or an over-long total (AM-01) leaves
+      // the card absent.
       return;
     }
     if (mounted) {
-      setState(() => _hasAccount = active.isNotEmpty);
+      setState(() => _balance = value);
     }
   }
 
   StateVM? _balanceEmpty() {
-    if (_hasAccount != false) {
+    final HomeBalance? b = _balance;
+    if (b == null || b.hasAccount) {
       return null;
     }
     final VoidCallback? create = widget.onCreateAccount;
@@ -132,10 +151,23 @@ class _HomeRouteState extends State<HomeRoute> {
     );
   }
 
+  BalanceCardVM? _ready() {
+    final HomeBalance? b = _balance;
+    final MoneyFormatter? f = widget.formatter;
+    if (b == null || f == null) {
+      return null;
+    }
+    return balanceCardVM(b, f);
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
         body: HomePage(
-          vm: HomeVM(title: CopyFa.hmx02Title, balanceEmpty: _balanceEmpty()),
+          vm: HomeVM(
+            title: CopyFa.hmx02Title,
+            balance: _ready(),
+            balanceEmpty: _balanceEmpty(),
+          ),
           joins: labelJoinsFa(),
         ),
       );

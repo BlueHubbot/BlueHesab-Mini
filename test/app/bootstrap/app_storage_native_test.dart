@@ -2,6 +2,7 @@
 // injected (a temp folder) because `path_provider` has no platform channel
 // in `flutter test`. Synthetic data only.
 // T-083: the accounts port shares the one connection (ADR-0003, CM-01).
+// T-089: so does the transactions port (GetHomeBalance reads both).
 // T-084: MG-02 recovery copy before a migration.
 
 import 'dart:io';
@@ -12,6 +13,7 @@ import 'package:bluehesab_mini/core/accounts/account.dart';
 import 'package:bluehesab_mini/core/accounts/account_repository.dart';
 import 'package:bluehesab_mini/core/accounts/account_use_cases.dart';
 import 'package:bluehesab_mini/core/accounts/sqlite_account_repository.dart';
+import 'package:bluehesab_mini/core/balance/home_balance.dart';
 import 'package:bluehesab_mini/core/money/money.dart';
 import 'package:bluehesab_mini/core/persistence/app_database.dart';
 import 'package:bluehesab_mini/core/persistence/app_schema.dart';
@@ -20,6 +22,9 @@ import 'package:bluehesab_mini/core/persistence/recovery_copy.dart';
 import 'package:bluehesab_mini/core/settings/settings.dart';
 import 'package:bluehesab_mini/core/settings/settings_keys.dart';
 import 'package:bluehesab_mini/core/settings/theme_setting_types.dart';
+import 'package:bluehesab_mini/core/transactions/sqlite_transaction_repository.dart';
+import 'package:bluehesab_mini/core/transactions/transaction.dart';
+import 'package:bluehesab_mini/core/transactions/transaction_repository.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 
@@ -116,6 +121,41 @@ void main() {
         () async => throw const FileSystemException('no support directory'));
     expect(storage.accounts, isA<InMemoryAccountRepository>());
     expect(await ListActiveAccounts(storage.accounts)(), isEmpty);
+  });
+
+  test('T-089: transactions live in the same file and survive close and '
+      'reopen; GetHomeBalance reads them', () async {
+    final AppStorage first = await openNativeAppStorage(() async => dir);
+    expect(first.transactions, isA<SqliteTransactionRepository>());
+    final Account made = await CreateAccount(first.accounts)(
+        name: 'Wallet',
+        kind: AccountKind.cash,
+        opening: Money.rial(BigInt.from(1250000)));
+    await first.transactions.insert(Transaction(
+      id: 'tx-1',
+      kind: TransactionKind.expense,
+      amount: Money.rial(BigInt.from(250000)),
+      accountId: made.id,
+      occurredOn: '2026-12-10',
+      createdAt: '2026-12-10T08:00:00.000Z',
+      updatedAt: '2026-12-10T08:00:00.000Z',
+    ));
+    await first.close();
+
+    final AppStorage second = await openNativeAppStorage(() async => dir);
+    expect((await second.transactions.listForAccount(made.id)).single.id,
+        'tx-1');
+    final HomeBalance b =
+        await GetHomeBalance(second.accounts, second.transactions)();
+    expect(b.totals, <Money>[Money.rial(BigInt.from(1000000))]);
+    await second.close();
+  });
+
+  test('T-089: the memory fallback has an empty in-memory transaction store',
+      () async {
+    final AppStorage storage = await openNativeAppStorage(
+        () async => throw const FileSystemException('no support directory'));
+    expect(storage.transactions, isA<InMemoryTransactionRepository>());
   });
 
   group('T-084 MG-02', () {
