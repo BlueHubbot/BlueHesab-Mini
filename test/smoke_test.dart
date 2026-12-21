@@ -2,10 +2,15 @@
 // the theme engine and opens on the right-to-left Home page (HM-01) with
 // the HMX-02 title. T-083: with no account the balance card shows the
 // HMX-04 message, without a button until account creation exists.
+// T-089: the card now comes from GetHomeBalance (still empty with no account).
+import 'package:bluehesab_mini/app/formatter_words_fa.dart';
 import 'package:bluehesab_mini/app/theme/app_theme_controller.dart';
 import 'package:bluehesab_mini/core/accounts/account_repository.dart';
-import 'package:bluehesab_mini/core/accounts/account_use_cases.dart';
+import 'package:bluehesab_mini/core/balance/home_balance.dart';
+import 'package:bluehesab_mini/core/format/money_vm.dart';
+import 'package:bluehesab_mini/core/format/number_formatter.dart';
 import 'package:bluehesab_mini/core/settings/settings_store.dart';
+import 'package:bluehesab_mini/core/transactions/transaction_repository.dart';
 import 'package:bluehesab_mini/design/components/app_button.dart';
 import 'package:bluehesab_mini/design/components/page_header.dart';
 import 'package:bluehesab_mini/design/copy/copy_catalog.g.dart';
@@ -20,7 +25,12 @@ void main() {
         await startThemeEngine(InMemorySettingsStore());
     await tester.pumpWidget(BlueHesabApp(
       themes: themes,
-      accounts: ListActiveAccounts(InMemoryAccountRepository()),
+      balance: GetHomeBalance(
+          InMemoryAccountRepository(), InMemoryTransactionRepository()),
+      formatter: MoneyFormatter(
+          unit: RialDisplayUnit.toman,
+          digits: DigitSet.persian,
+          words: formatterWordsFa()),
     ));
     await tester.pump();
 

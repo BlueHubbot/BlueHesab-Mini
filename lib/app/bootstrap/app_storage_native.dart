@@ -5,6 +5,7 @@
 // T-084: before the database is opened, an older file gets its MG-02
 // recovery copy (`recovery_copy.dart`); a copy that cannot be written stops
 // the open, so no migration runs and the file is untouched.
+// T-089: the transactions repository shares the same connection.
 
 import 'dart:io';
 
@@ -14,6 +15,7 @@ import 'package:bluehesab_mini/core/persistence/app_schema.dart';
 import 'package:bluehesab_mini/core/persistence/open_app_database.dart';
 import 'package:bluehesab_mini/core/persistence/recovery_copy.dart';
 import 'package:bluehesab_mini/core/settings/sqlite_settings_store.dart';
+import 'package:bluehesab_mini/core/transactions/sqlite_transaction_repository.dart';
 import 'package:path_provider/path_provider.dart';
 
 import 'app_storage_base.dart';
@@ -49,7 +51,8 @@ Future<AppStorage> openNativeAppStorage(
     // here, not later inside the first theme refresh.
     await opened.userVersion();
     return AppStorage.persistent(SqliteSettingsStore(opened), opened.close,
-        accounts: SqliteAccountRepository(opened));
+        accounts: SqliteAccountRepository(opened),
+        transactions: SqliteTransactionRepository(opened));
   } on Object catch (error) {
     try {
       await db?.close();
