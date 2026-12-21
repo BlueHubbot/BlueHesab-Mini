@@ -1,14 +1,21 @@
 // T-075: what the composition root gets from app storage (ADR-0003,
 // ADR-0009 §1). Platform-neutral: no `dart:io`, `dart:ffi` or drift native
 // import here, so the web demo compiles it.
+// T-083: the accounts port on the same storage (CM-01: the app reaches it
+// only through use-cases; ADR-0003: the SQLite adapter shares the one writer
+// connection with the settings store).
+// T-089: the transactions port on the same storage, for `GetHomeBalance`.
 
+import 'package:bluehesab_mini/core/accounts/account_repository.dart';
 import 'package:bluehesab_mini/core/settings/settings_store.dart';
+import 'package:bluehesab_mini/core/transactions/transaction_repository.dart';
 
 /// The settings store the app runs on, and how it was obtained.
 final class AppStorage {
   /// A store backed by the app database file; [close] closes the one
   /// writer connection (ADR-0003).
-  AppStorage.persistent(this.settings, Future<void> Function() close)
+  AppStorage.persistent(this.settings, Future<void> Function() close,
+      {required this.accounts, required this.transactions})
       : persistent = true,
         openError = null,
         _close = close;
@@ -18,11 +25,19 @@ final class AppStorage {
   /// file is left untouched, MG-03).
   AppStorage.memory({this.openError})
       : settings = InMemorySettingsStore(),
+        accounts = InMemoryAccountRepository(),
+        transactions = InMemoryTransactionRepository(),
         persistent = false,
         _close = _noop;
 
   /// The store `Settings` reads and writes.
   final SettingsStore settings;
+
+  /// The `accounts` table (DATA_MODEL §5), or memory (web, open error).
+  final AccountRepository accounts;
+
+  /// The `transactions` table (DATA_MODEL §5), or memory (web, open error).
+  final TransactionRepository transactions;
 
   /// Whether settings survive a restart.
   final bool persistent;

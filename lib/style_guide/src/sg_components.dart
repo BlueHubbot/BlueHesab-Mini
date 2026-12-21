@@ -29,6 +29,18 @@
 //   (no insets), because `PageHeader` takes its form from the window class
 //   (PG-02). The inner page with back and three-dot menu and the two
 //   actions of the worst row wait for `IconButton` (BU-08) and ADR-UI-005.
+// - T-081: `AppButton` (7-2; table 10-3-a row `Button`, first in table 7-0)
+//   and `EmptyState` (7-12; row `EmptyState`, between `SummaryCard` and
+//   `PageHeader`). Button normal: «ثبت» `primary`, «تلاش دوباره»
+//   `secondary` and «ثبت» disabled (the state rows v0 can draw: hover and
+//   pressed are live on the page; focus, loading and `loadingLabel` wait
+//   for ADR-UI-012 and BU-04). Button worst: «تأیید و ثبت» `primary` and
+//   «پاک کردن فیلترها» `secondary` full width in 146 px at text scale 2.0
+//   (the label wraps, CM-07). EmptyState: only `small` exists (T-080), so
+//   normal = HMX-01 (message only) and HMX-04 (with «ساخت حساب»), worst =
+//   HMX-01 at scale 2.0 in the DS-01 Compact card content width. The STX
+//   rows are `regular`, `ErrorState` or `Skeleton` and wait for their
+//   packets; `IconButton` «بستن» waits for BU-08 and ADR-UI-005.
 
 import 'package:bluehesab_mini/app/formatter_words_fa.dart';
 import 'package:bluehesab_mini/app/label_joins_fa.dart';
@@ -36,7 +48,9 @@ import 'package:bluehesab_mini/core/format/date_formatter.dart';
 import 'package:bluehesab_mini/core/format/money_vm.dart';
 import 'package:bluehesab_mini/core/format/number_formatter.dart';
 import 'package:bluehesab_mini/core/money/money.dart';
+import 'package:bluehesab_mini/design/components/app_button.dart';
 import 'package:bluehesab_mini/design/components/currency_amount.dart';
+import 'package:bluehesab_mini/design/components/feedback_state.dart';
 import 'package:bluehesab_mini/design/components/label_joins.dart';
 import 'package:bluehesab_mini/design/components/page_header.dart';
 import 'package:bluehesab_mini/design/components/summary_card.dart';
@@ -84,15 +98,22 @@ List<String> sgComponentKeys({required bool worst}) {
   final String set = worst ? 'worst' : 'normal';
   if (!worst) {
     return <String>[
+      'sg.AppButton.primary.$set',
+      'sg.AppButton.secondary.$set',
+      'sg.AppButton.disabled.$set',
       'sg.CurrencyAmount.display.$set',
       'sg.CurrencyAmount.body.$set',
       'sg.CurrencyAmount.zero.$set',
       'sg.SummaryCard.ready.$set',
+      'sg.EmptyState.smallMessage.$set',
+      'sg.EmptyState.smallAction.$set',
       'sg.PageHeader.barSubtitle.$set',
       'sg.PageHeader.rowSubtitle.$set',
     ];
   }
   return <String>[
+    'sg.AppButton.confirmW146Scale2.$set',
+    'sg.AppButton.clearFiltersW146Scale2.$set',
     for (final (String row, FixtureAmount a) in sgWorstAmounts()) ...<String>[
       for (final String step in sgAmountSteps)
         'sg.CurrencyAmount.$row.$step.$set',
@@ -101,6 +122,7 @@ List<String> sgComponentKeys({required bool worst}) {
     'sg.SummaryCard.w06Three.$set',
     'sg.SummaryCard.w06Five.$set',
     'sg.SummaryCard.w01Scale2.$set',
+    'sg.EmptyState.smallScale2.$set',
     'sg.PageHeader.longTitleScale2.$set',
   ];
 }
@@ -167,9 +189,13 @@ class SgComponents extends StatelessWidget {
                 key: const ValueKey<String>('sg.section.components.title'),
                 style: context.text.titleSm.copyWith(color: c.textPrimary)),
             SizedBox(height: layout.cardGap),
+            _subsection(context, c, 'AppButton', _appButton(context)),
+            SizedBox(height: layout.cardGap),
             _subsection(context, c, 'CurrencyAmount', _currencyAmount(context)),
             SizedBox(height: layout.cardGap),
             _subsection(context, c, 'SummaryCard', _summaryCard(context)),
+            SizedBox(height: layout.cardGap),
+            _subsection(context, c, 'EmptyState', _emptyState(context)),
             SizedBox(height: layout.cardGap),
             _subsection(context, c, 'PageHeader', _pageHeader(context)),
           ],
@@ -242,6 +268,53 @@ class SgComponents extends StatelessWidget {
         'body' => context.text.body,
         _ => context.text.bodySm,
       };
+
+  /// [child] at text scale 2.0 (table 10-3-a worst rows).
+  Widget _scale2(BuildContext context, Widget child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+            textScaler:
+                const TextScaler.linear(sgTextScaleMax / sgTextScaleOne)),
+        child: child,
+      );
+
+  // ---- AppButton (7-2; table 10-3-a row `Button`) -------------------------
+
+  /// The Style Guide has no action to run; a tap does nothing (SG-02).
+  static void _noop() {}
+
+  List<Widget> _appButton(BuildContext context) {
+    if (!worst) {
+      return <Widget>[
+        _sample(context, 'sg.AppButton.primary.normal',
+            const AppButton(label: sgButtonSubmit, onPressed: _noop)),
+        _sample(
+            context,
+            'sg.AppButton.secondary.normal',
+            const AppButton(
+                label: sgButtonRetry,
+                onPressed: _noop,
+                variant: AppButtonVariant.secondary)),
+        // 7-2 state table, disabled: `onPressed` null (BU-06; no reason
+        // line, which only `primary` `lg` may carry).
+        _sample(context, 'sg.AppButton.disabled.normal',
+            const AppButton(label: sgButtonSubmit, onPressed: null)),
+      ];
+    }
+    Widget narrow(String label, AppButtonVariant variant) => _scale2(
+          context,
+          SizedBox(
+            width: sgButtonWorstWidth,
+            child: AppButton(
+                label: label, onPressed: _noop, variant: variant, expand: true),
+          ),
+        );
+    return <Widget>[
+      _sample(context, 'sg.AppButton.confirmW146Scale2.worst',
+          narrow(sgButtonConfirmAndSubmit, AppButtonVariant.primary)),
+      _sample(context, 'sg.AppButton.clearFiltersW146Scale2.worst',
+          narrow(sgButtonClearFilters, AppButtonVariant.secondary)),
+    ];
+  }
 
   // ---- CurrencyAmount (7-4; table 10-3-a row 3) ---------------------------
 
@@ -350,6 +423,46 @@ class SgComponents extends StatelessWidget {
     ];
   }
 
+  // ---- EmptyState (7-12; table 10-3-a row `EmptyState`; ST-05) -----------
+
+  /// ST-05: `small` sits in a card whose padding the parent gives; the
+  /// sample is as wide as the DS-01 Compact card content (view minus two
+  /// page paddings and two card paddings, `space-4` each; SC-01).
+  Widget _inCompactCard(Widget child) {
+    final double width = sgViewport('compact').width.toDouble() -
+        2 * DesignTokens.layoutCompact.pagePadding -
+        2 * DesignTokens.space4;
+    return SizedBox(width: width, child: child);
+  }
+
+  List<Widget> _emptyState(BuildContext context) {
+    final EmptyState hmx01 = EmptyState(
+        size: StateSize.small,
+        vm: const StateVM.empty(title: CopyFa.hmx01Budget));
+    if (!worst) {
+      return <Widget>[
+        _sample(context, 'sg.EmptyState.smallMessage.normal',
+            _inCompactCard(hmx01)),
+        _sample(
+          context,
+          'sg.EmptyState.smallAction.normal',
+          _inCompactCard(EmptyState(
+            size: StateSize.small,
+            vm: const StateVM.empty(
+              title: CopyFa.hmx04Empty,
+              action: StateAction(
+                  label: CopyFa.hmx04CreateAccount, onPressed: _noop),
+            ),
+          )),
+        ),
+      ];
+    }
+    return <Widget>[
+      _sample(context, 'sg.EmptyState.smallScale2.worst',
+          _scale2(context, _inCompactCard(hmx01))),
+    ];
+  }
+
   // ---- PageHeader (7-15; table 10-3-a row `PageHeader`; HM-01) -----------
 
   /// [child] laid out as in the DS-01 reference view [view]: its size, no
@@ -440,6 +553,10 @@ class SgComponents extends StatelessWidget {
     );
   }
 }
+
+/// Table 10-3-a row `Button`, worst case: the parent width of the two long
+/// labels.
+const double sgButtonWorstWidth = 146;
 
 /// Text scale 2.0 of table 10-3-a, in the percent units of SG-03.
 const int sgTextScaleMax = 200;

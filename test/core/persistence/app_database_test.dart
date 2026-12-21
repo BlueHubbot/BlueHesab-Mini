@@ -37,10 +37,11 @@ void main() {
         'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });
 
-  test('MG-01: v1 from empty creates settings (DATA_MODEL §5), user_version 1 '
-      'and one history row with the step checksum', () async {
+  test('MG-01: from empty every step runs: settings (DATA_MODEL §5), '
+      'user_version = steps, one history row per step with its checksum',
+      () async {
     final AppDatabase db = openInMemoryAppDatabase();
-    expect(await db.userVersion(), 1);
+    expect(await db.userVersion(), appMigrations.length);
     expect(await columns(db, 'settings'), <String>[
       'key TEXT notnull=0 pk=1',
       'value TEXT notnull=1 pk=0',
@@ -50,10 +51,12 @@ void main() {
         .customSelect('SELECT version, applied_at, checksum '
             'FROM schema_migrations ORDER BY version')
         .get();
-    expect(history, hasLength(1));
-    expect(history.single.read<int>('version'), 1);
-    expect(history.single.read<String>('checksum'), appMigrations[0].checksum);
-    expect(history.single.read<String>('applied_at'), endsWith('Z'));
+    expect(history, hasLength(appMigrations.length));
+    for (int i = 0; i < history.length; i++) {
+      expect(history[i].read<int>('version'), i + 1);
+      expect(history[i].read<String>('checksum'), appMigrations[i].checksum);
+      expect(history[i].read<String>('applied_at'), endsWith('Z'));
+    }
     await db.close();
   });
 
@@ -67,21 +70,23 @@ void main() {
 
   test('a second step runs once, in order, on the next open (MG-01)', () async {
     final File path = file('app.sqlite');
-    final AppDatabase v1 = openAppDatabase(path);
-    expect(await v1.userVersion(), 1);
-    await v1.close();
+    final int n = appMigrations.length;
+    final AppDatabase current = openAppDatabase(path);
+    expect(await current.userVersion(), n);
+    await current.close();
 
-    final List<Migration> withV2 = <Migration>[
+    final List<Migration> withNext = <Migration>[
       ...appMigrations,
-      const Migration(2, <String>['CREATE TABLE t070_probe (id TEXT)']),
+      Migration(n + 1, const <String>['CREATE TABLE t070_probe (id TEXT)']),
     ];
-    final AppDatabase v2 = openAppDatabase(path, migrations: withV2);
-    expect(await v2.userVersion(), 2);
-    final List<QueryRow> history = await v2
+    final AppDatabase next = openAppDatabase(path, migrations: withNext);
+    expect(await next.userVersion(), n + 1);
+    final List<QueryRow> history = await next
         .customSelect('SELECT version FROM schema_migrations ORDER BY version')
         .get();
-    expect(history.map((QueryRow r) => r.read<int>('version')), <int>[1, 2]);
-    await v2.close();
+    expect(history.map((QueryRow r) => r.read<int>('version')),
+        <int>[for (int v = 1; v <= n + 1; v++) v]);
+    await next.close();
   });
 
   test('MG-03: a file newer than the build is refused and not modified',
@@ -91,7 +96,8 @@ void main() {
     await db.customStatement(
         'INSERT INTO settings (key, value, updated_at) VALUES (?, ?, ?)',
         <Object?>['ui.theme', '"plum"', '2026-12-11T06:00:00.000Z']);
-    await db.customStatement('PRAGMA user_version = 3');
+    await db.customStatement(
+        'PRAGMA user_version = ${appMigrations.length + 1}');
     await db.close();
     final List<int> bytes = path.readAsBytesSync();
 
@@ -111,6 +117,7 @@ void main() {
 
     final List<Migration> edited = <Migration>[
       Migration(1, <String>[...appMigrations[0].statements, 'SELECT 1']),
+      ...appMigrations.skip(1),
     ];
     final AppDatabase reopened = openAppDatabase(path, migrations: edited);
     await expectLater(
