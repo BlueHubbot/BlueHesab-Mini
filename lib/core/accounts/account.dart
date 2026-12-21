@@ -74,6 +74,29 @@ final class Account {
   /// Not archived and not deleted (SD-01, SD-05).
   bool get isActive => archivedAt == null && deletedAt == null;
 
+  /// This account with a new name, kind or archive time (T-090). The id,
+  /// the opening balance (and so the currency), the order and the creation
+  /// time never change here.
+  Account edited({
+    required String updatedAt,
+    String? name,
+    String? nameNorm,
+    AccountKind? kind,
+    String? archivedAt,
+  }) =>
+      Account(
+        id: id,
+        name: name ?? this.name,
+        nameNorm: nameNorm ?? this.nameNorm,
+        kind: kind ?? this.kind,
+        opening: opening,
+        sortOrder: sortOrder,
+        createdAt: createdAt,
+        updatedAt: updatedAt,
+        archivedAt: archivedAt ?? this.archivedAt,
+        deletedAt: deletedAt,
+      );
+
   @override
   bool operator ==(Object other) =>
       other is Account &&

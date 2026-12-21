@@ -312,4 +312,22 @@ final class _FailingAccounts implements AccountRepository {
   @override
   Future<List<Account>> listActive() async =>
       throw StateError('synthetic failure');
+
+  @override
+  Future<Account?> byId(String id) async =>
+      throw StateError('synthetic failure');
+
+  @override
+  Future<Account> updateActive(
+    String id, {
+    required String name,
+    required String nameNorm,
+    required AccountKind kind,
+    required String at,
+  }) async =>
+      throw StateError('synthetic failure');
+
+  @override
+  Future<Account> archive(String id, String at) async =>
+      throw StateError('synthetic failure');
 }
