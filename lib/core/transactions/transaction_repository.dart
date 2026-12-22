@@ -4,6 +4,7 @@
 // both pass the same test suite.
 
 import 'transaction.dart';
+import 'transaction_query.dart';
 
 /// Reads and writes `transactions` rows. Callers check I-04 with
 /// [checkTransactionAccounts] before [insert]; the adapters check the shape
@@ -23,6 +24,15 @@ abstract interface class TransactionRepository {
   /// Marks the row deleted at [at] (UTC millis text) without removing it
   /// (I-06). A second call, or an unknown [id], changes nothing.
   Future<void> softDelete(String id, String at);
+
+  /// T-092: at most [limit] rows (> 0) that match [filter], newest first
+  /// ([compareNewestFirst]), starting just after [after] when it is given
+  /// (F06; RL-02: paging is the data layer's job).
+  Future<List<Transaction>> listNewestFirst(
+    TransactionFilter filter, {
+    required int limit,
+    TransactionCursor? after,
+  });
 }
 
 /// A [TransactionRepository] kept in memory.
@@ -62,5 +72,22 @@ final class InMemoryTransactionRepository implements TransactionRepository {
     if (t != null && !t.isDeleted) {
       _rows[id] = t.softDeleted(at);
     }
+  }
+
+  @override
+  Future<List<Transaction>> listNewestFirst(
+    TransactionFilter filter, {
+    required int limit,
+    TransactionCursor? after,
+  }) async {
+    if (limit <= 0) {
+      throw ArgumentError.value(limit, 'limit', 'must be positive');
+    }
+    final List<Transaction> hits = _rows.values
+        .where((Transaction t) =>
+            filter.matches(t) && (after == null || after.precedes(t)))
+        .toList()
+      ..sort(compareNewestFirst);
+    return List<Transaction>.unmodifiable(hits.take(limit));
   }
 }

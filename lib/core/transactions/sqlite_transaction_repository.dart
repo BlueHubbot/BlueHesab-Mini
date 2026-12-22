@@ -8,9 +8,11 @@
 
 import 'package:drift/drift.dart';
 
+import '../balance/home_balance.dart' show DateRange;
 import '../money/money.dart';
 import '../persistence/app_database.dart';
 import 'transaction.dart';
+import 'transaction_query.dart';
 import 'transaction_repository.dart';
 
 /// A [TransactionRepository] over the `transactions` table of [AppDatabase].
@@ -105,4 +107,66 @@ final class SqliteTransactionRepository implements TransactionRepository {
         'WHERE id = ? AND deleted_at IS NULL',
         <Object?>[at, at, id],
       );
+
+  /// T-092: the SQL twin of [TransactionFilter.matches] and
+  /// [TransactionCursor.precedes]. Text is matched with `instr` on
+  /// `note_norm`, so `%` and `_` are plain characters (3-8, DD-10).
+  @override
+  Future<List<Transaction>> listNewestFirst(
+    TransactionFilter filter, {
+    required int limit,
+    TransactionCursor? after,
+  }) async {
+    if (limit <= 0) {
+      throw ArgumentError.value(limit, 'limit', 'must be positive');
+    }
+    final List<String> where = <String>['deleted_at IS NULL'];
+    final List<Variable<Object>> vars = <Variable<Object>>[];
+    final DateRange? range = filter.range;
+    if (range != null) {
+      where.add('occurred_on >= ? AND occurred_on <= ?');
+      vars
+        ..add(Variable<String>(range.from))
+        ..add(Variable<String>(range.to));
+    }
+    final String? accountId = filter.accountId;
+    if (accountId != null) {
+      where.add('(account_id = ? OR to_account_id = ?)');
+      vars
+        ..add(Variable<String>(accountId))
+        ..add(Variable<String>(accountId));
+    }
+    final String? categoryId = filter.categoryId;
+    if (categoryId != null) {
+      where.add('category_id = ?');
+      vars.add(Variable<String>(categoryId));
+    }
+    final TransactionKind? kind = filter.kind;
+    if (kind != null) {
+      where.add('kind = ?');
+      vars.add(Variable<String>(kind.code));
+    }
+    final String? query = filter.textNorm;
+    if (query != null) {
+      where.add('note_norm IS NOT NULL AND instr(note_norm, ?) > 0');
+      vars.add(Variable<String>(query));
+    }
+    if (after != null) {
+      where.add('(occurred_on < ? OR (occurred_on = ? AND '
+          '(created_at < ? OR (created_at = ? AND id < ?))))');
+      vars
+        ..add(Variable<String>(after.occurredOn))
+        ..add(Variable<String>(after.occurredOn))
+        ..add(Variable<String>(after.createdAt))
+        ..add(Variable<String>(after.createdAt))
+        ..add(Variable<String>(after.id));
+    }
+    vars.add(Variable<int>(limit));
+    final List<QueryRow> rows = await _db.customSelect(
+      'SELECT $_columns FROM transactions WHERE ${where.join(' AND ')} '
+      'ORDER BY occurred_on DESC, created_at DESC, id DESC LIMIT ?',
+      variables: vars,
+    ).get();
+    return List<Transaction>.unmodifiable(rows.map(_transaction));
+  }
 }
