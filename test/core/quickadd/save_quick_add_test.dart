@@ -1,6 +1,8 @@
 // T-086: SaveQuickAdd and UndoQuickAdd on the in-memory and the SQLite store
 // (UI spec 6: IDP-01…IDP-06, UN-01, TQ-03 money cases; DATA_MODEL §8; I-04,
 // I-05, I-06). Synthetic data only.
+// T-093 (ADVISOR_REPLY-019 Decision 2, SE-24): a draft with a category
+// archived in the meantime is saved as typed (DD-08).
 
 import 'dart:async';
 import 'dart:io';
@@ -21,6 +23,7 @@ import 'package:bluehesab_mini/core/transactions/transaction_repository.dart';
 import 'package:drift/drift.dart' show QueryRow, driftRuntimeOptions;
 import 'package:flutter_test/flutter_test.dart';
 
+import '../persistence/schema_v3_test.dart' show category;
 import '../transactions/tx_samples.dart';
 
 final DateTime fixedNow = DateTime.utc(2026, 12, 19, 5, 30);
@@ -46,12 +49,20 @@ final List<Account> seedAccounts = <Account>[
 
 /// One store under test with the account and transaction views of it.
 final class Fixture {
-  Fixture(this.store, this.accounts, this.transactions, this.close);
+  Fixture(this.store, this.accounts, this.transactions, this.close,
+      {Future<void> Function(String id)? addArchivedCategory})
+      : addArchivedCategory = addArchivedCategory ?? _noCategoryTable;
 
   final QuickAddStore store;
   final AccountRepository accounts;
   final TransactionRepository transactions;
   final Future<void> Function() close;
+
+  /// Stores an archived expense category [id] where the store has a
+  /// `categories` table (SQLite); the memory store keeps no categories.
+  final Future<void> Function(String id) addArchivedCategory;
+
+  static Future<void> _noCategoryTable(String id) async {}
 
   /// Every row that is not deleted, over all seeded accounts.
   Future<Set<String>> liveIds() async => <String>{
@@ -77,7 +88,9 @@ Future<Fixture> sqliteFixture() async {
     await accounts.insert(a);
   }
   return Fixture(SqliteQuickAddStore(db), accounts,
-      SqliteTransactionRepository(db), db.close);
+      SqliteTransactionRepository(db), db.close,
+      addArchivedCategory: (String id) =>
+          category(db, id, id, archivedAt: '2026-12-18T06:00:00.000Z'));
 }
 
 MoneyEntryDraft expense(int rial,
@@ -198,6 +211,25 @@ void contract(String name, Future<Fixture> Function() open) {
               clientRequestId: 'm3'),
           const QuickAddFailed(QuickAddFailure.accountMissing));
       expect(await f.liveIds(), isEmpty);
+    });
+
+    test('SE-24 c: a category archived meanwhile ⇒ saved as typed; the row '
+        'keeps category_id (DD-08)', () async {
+      await f.addArchivedCategory('old-food');
+      final QuickAddResult result = await save(
+          MoneyEntryDraft(
+            kind: TransactionKind.expense,
+            amount: irr(1000),
+            accountId: 'a',
+            date: '2026-12-19',
+            categoryId: 'old-food',
+          ),
+          clientRequestId: 'r-archived');
+      expect(result, isA<QuickAddSaved>());
+      final Transaction row =
+          (await f.store.byId((result as QuickAddSaved).recordId))!;
+      expect(row.categoryId, 'old-food');
+      expect(row.amount, irr(1000));
     });
 
     test('a transfer moves money between two accounts (I-03)', () async {

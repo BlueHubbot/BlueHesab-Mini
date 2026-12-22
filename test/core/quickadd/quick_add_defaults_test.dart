@@ -2,12 +2,16 @@
 // spec 6-4: SD-01…SD-04, SD-06, QT-02, QT-03; TQ-08 vector rows 1–9, 12,
 // 13; DATA_MODEL §2, §6, DT-C). Rows 10–11 need the tasks module (not in
 // v0.1). Synthetic data only.
+// T-093 (ADVISOR_REPLY-019, SE-24): archived categories are never ranked.
 
 import 'dart:io';
 
 import 'package:bluehesab_mini/core/accounts/account.dart';
 import 'package:bluehesab_mini/core/accounts/account_repository.dart';
 import 'package:bluehesab_mini/core/accounts/sqlite_account_repository.dart';
+import 'package:bluehesab_mini/core/categories/category.dart';
+import 'package:bluehesab_mini/core/categories/category_repository.dart';
+import 'package:bluehesab_mini/core/categories/sqlite_category_repository.dart';
 import 'package:bluehesab_mini/core/money/money.dart';
 import 'package:bluehesab_mini/core/persistence/app_database.dart';
 import 'package:bluehesab_mini/core/persistence/open_app_database.dart';
@@ -78,9 +82,11 @@ Transaction tx({
 
 /// One store under test.
 final class Env {
-  Env(this.accounts, this.transactions, this.history, this.close);
+  Env(this.accounts, this.categories, this.transactions, this.history,
+      this.close);
 
   final AccountRepository accounts;
+  final CategoryRepository categories;
   final TransactionRepository transactions;
   final QuickAddHistory history;
   final Future<void> Function() close;
@@ -96,7 +102,13 @@ final class Env {
   }
 
   GetQuickAddDefaults get defaults =>
-      GetQuickAddDefaults(accounts, history, settings, localDate: utcDate);
+      GetQuickAddDefaults(accounts, categories, history, settings,
+          localDate: utcDate);
+
+  /// Archives the seeded category [id] (DD-08: the row stays).
+  Future<void> archiveCategory(String id) async {
+    await categories.archive(id, at(1000));
+  }
 
   /// Calls twice and checks both answers are equal (SD-01, TQ-08).
   Future<QuickAddDefaults> get(TransactionKind? type) async {
@@ -107,10 +119,27 @@ final class Env {
   }
 }
 
+/// The category [id] of [kind] as a domain value (memory store).
+Category categoryValue(String id, {CategoryKind kind = CategoryKind.expense}) =>
+    Category(
+      id: id,
+      kind: kind,
+      name: id,
+      nameNorm: id,
+      iconId: 'icon-x',
+      createdAt: at(0),
+      updatedAt: at(0),
+    );
+
 Future<Env> memoryEnv() async {
   final InMemoryTransactionRepository txs = InMemoryTransactionRepository();
-  return Env(InMemoryAccountRepository(), txs, InMemoryQuickAddHistory(txs),
-      () async {});
+  final InMemoryCategoryRepository categories = InMemoryCategoryRepository();
+  for (final String c in expenseCategories) {
+    await categories.insert(categoryValue(c));
+  }
+  await categories.insert(categoryValue('salary', kind: CategoryKind.income));
+  return Env(InMemoryAccountRepository(), categories, txs,
+      InMemoryQuickAddHistory(txs), () async {});
 }
 
 Future<Env> sqliteEnv() async {
@@ -119,8 +148,8 @@ Future<Env> sqliteEnv() async {
     await category(db, c, c);
   }
   await category(db, 'salary', 'salary', kind: 'income');
-  return Env(SqliteAccountRepository(db), SqliteTransactionRepository(db),
-      SqliteQuickAddHistory(db), db.close);
+  return Env(SqliteAccountRepository(db), SqliteCategoryRepository(db),
+      SqliteTransactionRepository(db), SqliteQuickAddHistory(db), db.close);
 }
 
 /// Fails any network use (TQ-08: "network blocked").
@@ -380,12 +409,72 @@ void contract(String name, Future<Env> Function() open) {
     test('SD-06/DT-C: the date is the local date of now; device zone by '
         'default', () async {
       final GetQuickAddDefaults byZone = GetQuickAddDefaults(
-          e.accounts, e.history, e.settings,
+          e.accounts, e.categories, e.history, e.settings,
           localDate: (DateTime _) => '2026-12-20');
       expect((await byZone(now: now)).date, '2026-12-20');
-      final GetQuickAddDefaults device =
-          GetQuickAddDefaults(e.accounts, e.history, e.settings);
+      final GetQuickAddDefaults device = GetQuickAddDefaults(
+          e.accounts, e.categories, e.history, e.settings);
       expect((await device(now: now)).date, isoDate(now.toLocal()));
+    });
+
+    test('SE-24 a: the top category archived ⇒ the second is the default and '
+        'frequent shrinks by one (ADVISOR_REPLY-019)', () async {
+      await e.seed(<Account>[account('cash', 1)], <Transaction>[
+        for (int i = 0; i < 4; i++)
+          tx(accountId: 'cash', categoryId: 'food', created: 10 + i),
+        for (int i = 0; i < 2; i++)
+          tx(accountId: 'cash', categoryId: 'transport', created: 20 + i),
+        tx(accountId: 'cash', categoryId: 'c1', created: 30),
+      ]);
+      expect((await e.get(expense)).frequentCategoryIds,
+          <String>['food', 'transport', 'c1']);
+      await e.archiveCategory('food');
+      final QuickAddDefaults d = await e.get(expense);
+      expect(d.categoryId, 'transport');
+      expect(d.frequentCategoryIds, <String>['transport', 'c1']);
+    });
+
+    test('SE-24 a: an archived category in the top 5 lets the sixth move up',
+        () async {
+      // food 7, transport 6, c1 5, c2 4, c3 3, c4 2: six ranked categories.
+      final List<String> order = <String>[
+        'food', 'transport', 'c1', 'c2', 'c3', 'c4', //
+      ];
+      await e.seed(<Account>[account('cash', 1)], <Transaction>[
+        for (int k = 0; k < order.length; k++)
+          for (int i = 0; i < 7 - k; i++)
+            tx(accountId: 'cash', categoryId: order[k], created: 10 * k + i),
+      ]);
+      expect((await e.get(expense)).frequentCategoryIds,
+          <String>['food', 'transport', 'c1', 'c2', 'c3']);
+      await e.archiveCategory('c1');
+      final QuickAddDefaults d = await e.get(expense);
+      expect(d.categoryId, 'food');
+      expect(d.frequentCategoryIds,
+          <String>['food', 'transport', 'c2', 'c3', 'c4']);
+    });
+
+    test('SE-24 b: every category in the window archived ⇒ no category',
+        () async {
+      await e.seed(<Account>[account('cash', 1)], <Transaction>[
+        tx(accountId: 'cash', categoryId: 'food', created: 10),
+        tx(accountId: 'cash', categoryId: 'transport', created: 11),
+        tx(
+            kind: income,
+            accountId: 'cash',
+            categoryId: 'salary',
+            created: 12),
+      ]);
+      await e.archiveCategory('food');
+      await e.archiveCategory('transport');
+      final QuickAddDefaults d = await e.get(expense);
+      expect(d.accountId, 'cash');
+      expect(d.categoryId, isNull);
+      expect(d.frequentCategoryIds, isEmpty);
+      // Income is ranked on its own and is not affected.
+      expect((await e.get(income)).categoryId, 'salary');
+      await e.archiveCategory('salary');
+      expect((await e.get(income)).categoryId, isNull);
     });
   });
 }
