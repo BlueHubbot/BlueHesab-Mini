@@ -125,6 +125,35 @@ final class SqliteTransactionRepository implements TransactionRepository {
     return changed == 1;
   }
 
+  /// T-095: one guarded UPDATE (not deleted, same `updated_at`), so a
+  /// concurrent edit or delete is never overwritten.
+  @override
+  Future<bool> update(Transaction t,
+      {required String expectedUpdatedAt}) async {
+    checkTransactionShape(t);
+    final int changed = await _db.customUpdate(
+      'UPDATE transactions SET kind = ?, amount_minor = ?, currency = ?, '
+      'account_id = ?, to_account_id = ?, category_id = ?, occurred_on = ?, '
+      'note = ?, note_norm = ?, updated_at = ? '
+      'WHERE id = ? AND deleted_at IS NULL AND updated_at = ?',
+      variables: <Variable<Object>>[
+        Variable<String>(t.kind.code),
+        Variable<String>(t.amount.minor.toString()),
+        Variable<String>(t.currency.code),
+        Variable<String>(t.accountId),
+        Variable<String>(t.toAccountId),
+        Variable<String>(t.categoryId),
+        Variable<String>(t.occurredOn),
+        Variable<String>(t.note),
+        Variable<String>(t.noteNorm),
+        Variable<String>(t.updatedAt),
+        Variable<String>(t.id),
+        Variable<String>(expectedUpdatedAt),
+      ],
+    );
+    return changed == 1;
+  }
+
   /// T-092: the SQL twin of [TransactionFilter.matches] and
   /// [TransactionCursor.precedes]. Text is matched with `instr` on
   /// `note_norm`, so `%` and `_` are plain characters (3-8, DD-10).

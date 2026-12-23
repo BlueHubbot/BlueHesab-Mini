@@ -3,6 +3,7 @@
 // file, ADR-0009). The SQLite adapter is `sqlite_transaction_repository.dart`;
 // both pass the same test suite.
 // T-094: `restore`, the undo of a user delete (MVP_SCOPE F06; DD-08, I-06).
+// T-095: `update`, the edit of a visible row (MVP_SCOPE F06).
 
 import 'transaction.dart';
 import 'transaction_query.dart';
@@ -42,6 +43,17 @@ abstract interface class TransactionRepository {
     required int limit,
     TransactionCursor? after,
   });
+
+  /// T-095: replaces the editable columns (kind, amount, currency, accounts,
+  /// category, date, note, note_norm) and `updated_at` of the row
+  /// [transaction].id with those of [transaction], only when that row is not
+  /// deleted (I-06) and its `updated_at` is exactly [expectedUpdatedAt]
+  /// (optimistic: no lost update). id, origin, external_ref, created_at and
+  /// deleted_at are never written. Returns whether a row changed. Throws
+  /// [TransactionRuleException] (and changes nothing) when the shape breaks
+  /// a rule.
+  Future<bool> update(Transaction transaction,
+      {required String expectedUpdatedAt});
 }
 
 /// A [TransactionRepository] kept in memory.
@@ -109,5 +121,31 @@ final class InMemoryTransactionRepository implements TransactionRepository {
         .toList()
       ..sort(compareNewestFirst);
     return List<Transaction>.unmodifiable(hits.take(limit));
+  }
+
+  @override
+  Future<bool> update(Transaction transaction,
+      {required String expectedUpdatedAt}) async {
+    checkTransactionShape(transaction);
+    final Transaction? t = _rows[transaction.id];
+    if (t == null || t.isDeleted || t.updatedAt != expectedUpdatedAt) {
+      return false;
+    }
+    _rows[t.id] = Transaction(
+      id: t.id,
+      kind: transaction.kind,
+      amount: transaction.amount,
+      accountId: transaction.accountId,
+      toAccountId: transaction.toAccountId,
+      categoryId: transaction.categoryId,
+      occurredOn: transaction.occurredOn,
+      note: transaction.note,
+      noteNorm: transaction.noteNorm,
+      origin: t.origin,
+      externalRef: t.externalRef,
+      createdAt: t.createdAt,
+      updatedAt: transaction.updatedAt,
+    );
+    return true;
   }
 }
