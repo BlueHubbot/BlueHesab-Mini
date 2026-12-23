@@ -6,9 +6,15 @@
 // AI, so the same data always gives the same answer (SD-01, TQ-08). The
 // `task` type and `origin` belong to the tasks module, which is not in v0.1
 // (MVP_SCOPE): QT-02 then always gives `expense`.
+//
+// T-093 (ADVISOR_REPLY-019, SE-24): archived categories are never
+// suggested, like archived accounts (SD-01); the SD-04 ranking skips them
+// and the next active category moves up.
 
 import '../accounts/account.dart';
 import '../accounts/account_repository.dart';
+import '../categories/category.dart';
+import '../categories/category_repository.dart';
 import '../money/money.dart';
 import '../settings/settings.dart';
 import '../settings/settings_keys.dart';
@@ -116,12 +122,14 @@ final class QuickAddDefaults {
 final class GetQuickAddDefaults {
   GetQuickAddDefaults(
     this._accounts,
+    this._categories,
     this._history,
     this._settings, {
     LocalDateOf localDate = deviceLocalDate,
   }) : _localDate = localDate;
 
   final AccountRepository _accounts;
+  final CategoryRepository _categories;
   final QuickAddHistory _history;
   final Settings _settings;
   final LocalDateOf _localDate;
@@ -200,15 +208,27 @@ final class GetQuickAddDefaults {
   /// SD-04: categories of [kind] transactions dated in the last
   /// [categoryWindowDays] calendar days including [today], by count, ties
   /// to the newest registration; uncategorized rows are not ranked.
+  /// SE-24 (ADVISOR_REPLY-019): only active categories of [kind] are
+  /// ranked, so an archived one is skipped before the limit is applied.
   Future<List<String>> _rankCategories(
       TransactionKind kind, String today) async {
+    final CategoryKind categoryKind = kind == TransactionKind.income
+        ? CategoryKind.income
+        : CategoryKind.expense;
+    final Set<String> active = <String>{
+      for (final Category c in await _categories.listActive(categoryKind))
+        c.id,
+    };
+    if (active.isEmpty) {
+      return const <String>[];
+    }
     final List<HistoryRow> rows = await _history.newestFirst(kind,
         fromDate: addDays(today, 1 - categoryWindowDays), toDate: today);
     final Map<String, int> counts = <String, int>{};
     final List<String> byRecency = <String>[]; // first seen = newest
     for (final HistoryRow r in rows) {
       final String? c = r.categoryId;
-      if (c == null) {
+      if (c == null || !active.contains(c)) {
         continue;
       }
       if (!counts.containsKey(c)) {
