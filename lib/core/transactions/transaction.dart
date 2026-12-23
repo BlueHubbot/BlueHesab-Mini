@@ -134,6 +134,24 @@ final class Transaction {
         deletedAt: at,
       );
 
+  /// T-094: a copy that is visible again after [restored] at [at] (UTC
+  /// millis text): `deleted_at` cleared, `updated_at` = [at].
+  Transaction restored(String at) => Transaction(
+        id: id,
+        kind: kind,
+        amount: amount,
+        accountId: accountId,
+        toAccountId: toAccountId,
+        categoryId: categoryId,
+        occurredOn: occurredOn,
+        note: note,
+        noteNorm: noteNorm,
+        origin: origin,
+        externalRef: externalRef,
+        createdAt: createdAt,
+        updatedAt: at,
+      );
+
   @override
   bool operator ==(Object other) =>
       other is Transaction &&

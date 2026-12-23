@@ -108,6 +108,23 @@ final class SqliteTransactionRepository implements TransactionRepository {
         <Object?>[at, at, id],
       );
 
+  /// T-094: one guarded UPDATE, so a row deleted at another instant (or
+  /// not deleted) is never touched.
+  @override
+  Future<bool> restore(String id,
+      {required String deletedAt, required String at}) async {
+    final int changed = await _db.customUpdate(
+      'UPDATE transactions SET deleted_at = NULL, updated_at = ? '
+      'WHERE id = ? AND deleted_at = ?',
+      variables: <Variable<Object>>[
+        Variable<String>(at),
+        Variable<String>(id),
+        Variable<String>(deletedAt),
+      ],
+    );
+    return changed == 1;
+  }
+
   /// T-092: the SQL twin of [TransactionFilter.matches] and
   /// [TransactionCursor.precedes]. Text is matched with `instr` on
   /// `note_norm`, so `%` and `_` are plain characters (3-8, DD-10).
