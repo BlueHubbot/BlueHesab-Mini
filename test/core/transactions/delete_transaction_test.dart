@@ -50,6 +50,11 @@ final class FailingRepository implements TransactionRepository {
   @override
   Future<void> softDelete(String id, String at) =>
       throw StateError('store down');
+
+  @override
+  Future<bool> update(Transaction transaction,
+          {required String expectedUpdatedAt}) =>
+      throw StateError('store down');
 }
 
 void deleteContract(
