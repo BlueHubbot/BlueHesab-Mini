@@ -64,7 +64,7 @@ Rules for contributions:
 
 ## 5. Persistence contract
 - Table prefix `m_<id>_`; foreign keys from a module table to core tables are allowed (e.g. `m_budget_limits.category_id`); core tables never reference module tables.
-- Each module has an entry in `module_schema(module_id, version)`; module migrations run after core migrations in the same transaction batch; a failing module migration rolls back everything of that launch (MG-02 recovery file applies).
+- Each module has an entry in `module_schema(module_id, version)`; module migrations run after core migrations in the same transaction batch; a failing module migration rolls back everything of that launch (MG-02 recovery file applies). `module_schema` keeps one row per applied module step with a checksum, and `user_version` stays core-only (DATA_MODEL §5 and MG-05; ESC-021, ADVISOR_REPLY-021).
 - Export/backup: a module contributes a named section to the backup (`budget_limits` in v0.1) through a `BackupSection` port; restore validates each section by its declared schema version. A backup from a build with a module that is absent here is rejected with a clear message rather than silently dropping data (I-10).
 - Module data is never used by another module; shared meaning goes through core entities.
 

@@ -158,6 +158,19 @@ def main():
     expect(conn, "limit with 19 digits must be rejected", BUD, bud(limit="9" * 19), False)
     expect(conn, "unknown calendar must be rejected", BUD, bud(calendar="hijri"), False)
 
+    # Module migration history (MG-05, ESC-021): one row per (module_id, version), version >= 1.
+    MS = "INSERT INTO module_schema (module_id,version,applied_at,checksum) VALUES (?,?,?,?)"
+    expect(conn, "module_schema budget v1", MS, ("budget", 1, NOW, "sha"), True)
+    expect(conn, "module_schema budget v2", MS, ("budget", 2, NOW, "sha"), True)
+    expect(conn, "module_schema other module v1", MS, ("debts", 1, NOW, "sha"), True)
+    expect(conn, "module_schema duplicate (budget, 1) must be rejected", MS, ("budget", 1, NOW, "sha"), False)
+    expect(conn, "module_schema version 0 must be rejected", MS, ("budget", 0, NOW, "sha"), False)
+    expect(conn, "module_schema without checksum must be rejected", MS, ("budget", 3, NOW, None), False)
+    expect(conn, "module_schema without applied_at must be rejected", MS, ("budget", 3, None, "sha"), False)
+    expect(conn, "module_schema without module_id must be rejected", MS, (None, 3, NOW, "sha"), False)
+    if conn.execute("SELECT MAX(version) FROM module_schema WHERE module_id = 'budget'").fetchone()[0] != 2:
+        failures.append("FAIL module_schema: current budget version must be MAX(version) = 2")
+
     # Capture hints keep at most the last four digits (DATA_MODEL 5a).
     for v in ("12", "123", "1234", None):
         expect(conn, f"last_digits {v!r}", HINT, (new_id(), "a1", None, v, NOW), True)

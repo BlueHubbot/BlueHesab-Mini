@@ -128,7 +128,18 @@ CREATE TABLE idempotency (
   created_at TEXT NOT NULL
 );
 
+-- Module migration history (MG-05, ESC-021, ADVISOR_REPLY-021). Created by core step v5;
+-- one row per applied module step, like schema_migrations for core steps (MG-01).
+CREATE TABLE module_schema (
+  module_id TEXT NOT NULL,               -- module id as in the module list (MODULE_CONTRACT), e.g. 'budget'
+  version INTEGER NOT NULL CHECK (version >= 1),
+  applied_at TEXT NOT NULL,              -- DT-A instant
+  checksum TEXT NOT NULL,                -- of the step's SQL, verified on every open (MG-01)
+  PRIMARY KEY (module_id, version)
+);
+
 -- Module `budget` (optional, default ON). Budget limits are versioned instead of overwritten.
+-- Created by `budget` module step 1, not by a core step (MG-05).
 CREATE TABLE m_budget_limits (
   id TEXT PRIMARY KEY,
   scope TEXT NOT NULL CHECK (scope IN ('overall','category')),
@@ -197,7 +208,7 @@ Theme keys (ADR-UI-011 §1–§3; ESC-017 → ADVISOR_REPLY-017):
 - **MG-02:** before applying migrations the app copies the database file to a recovery file (keep the last 3). If migration fails: roll back, keep the old database, show a recoverable error.
 - **MG-03:** if `user_version` is higher than the app supports, the app refuses to open the data and says so; downgrade is never assumed safe (RELEASE).
 - **MG-04:** every migration has a test that upgrades from the previous schema fixture and from an empty database to the same final schema.
-- **MG-05 (modules):** a module owns tables prefixed `m_<moduleId>_`, declares its own migration list and `module_schema(module_id, version)` row; the core never reads module tables. Disabling a module changes only `modules.enabled` (DM-03 in the UI spec); no data is deleted. "Delete module data" is an explicit destructive action owned by that module.
+- **MG-05 (modules):** a module owns tables prefixed `m_<moduleId>_`, declares its own migration list and `module_schema(module_id, version)` row; the core never reads module tables. Disabling a module changes only `modules.enabled` (DM-03 in the UI spec); no data is deleted. "Delete module data" is an explicit destructive action owned by that module. History and order (ESC-021, ADVISOR_REPLY-021): `module_schema` (§5) holds one row per applied module step, keyed by (`module_id`, `version`), with a checksum as in MG-01; a module's current version = `MAX(version)` for its `module_id`; `PRAGMA user_version` is the core version only. Pending module steps run after the core steps inside the same transaction, and a failing module step rolls back the whole launch; the MG-02 recovery copy is also taken when only module steps are pending. Module steps run for every module compiled into the build, whether `modules.enabled` lists it or not, so re-enabling never needs a migration. A `module_schema` row of a module absent from this build is left untouched and not checked (I-10: no silent data loss). A module whose recorded version is higher than this build knows → the app refuses to open the data, as in MG-03.
 
 ## 10. Export / backup data contract
 The file format is specified in `docs/BACKUP_RESTORE.md` (H6). This model fixes the content rules:
