@@ -989,6 +989,16 @@ PR #51 ادغام شد (`492faf0`)؛ پس تصمیم‌های صاحب محصو�
 | T-098 (PR تازه) | سقف بودجه در لایه‌ی دامنه‌ی ماژول `budget` (F07): `effectiveBudgetLimit` (DD-09)، `SetBudgetLimit`، `SupersedeBudgetLimit`، `GetBudgetPeriod` با درگاه ذخیره و نسخه‌ی حافظه؛ تصمیم D1: حذف سقف از دوره‌ی بعد اثر دارد (بدون تغییر قرارداد)؛ `lib/core` دست نخورد؛ CI سبز (۱۱۰۰ آزمون، ۲۵ تازه) |
 | بعدی | بازبینی و ادغام T-098؛ پس از پاسخ ESC-021: جدول `module_schema`، مهاجرت `m_budget_limits` و آداپتور SQLite؛ وگرنه هم‌ترازی `GetHomeBalance.monthExpense` با `GetMonthSpending` (DD-06). لایه‌ی تقویم منتظر PR #111؛ `AppTextField` منتظر ADR-UI-012؛ بذر دسته‌ها منتظر ADR-UI-005 |
 
+## M1 — اجرای زمان‌بندی‌شده‌ی عصر (2026-12-25)
+| مورد | وضعیت |
+|---|---|
+| T-098 (PR #131) | بازبینی مستقل و ادغام شد (`fc31d5c`، ۱۱ check سبز؛ iOS پس از لغو بی‌runner دوباره اجرا و سبز شد)؛ packet → MERGED؛ سقف بودجه در دامنه روی main |
+| ADVISOR_REPLY-021 (PR #132) | ادغام شد (`9e8fb26`؛ تصمیم A، NEEDS_OWNER: no) |
+| ESC-021 | بسته شد (T-099)؛ ردیف موقت SPEC_ERRATA لازم نشد چون ویرایش DATA_MODEL در همان PR است (D1) |
+| PR #111 (پذیرش ADR-UI-004) | بدون تغییر؛ ادغام با صاحب محصول (D3) |
+| T-099 (PR تازه) | اقدام Architect پاسخ ۰۲۱: DDL جدول `module_schema` (تاریخچه‌ی هر گام ماژول با checksum) در DATA_MODEL §5 و قاعده‌های MG-05؛ `m_budget_limits` گام ۱ ماژول `budget`؛ `check_data_model_ddl` ۸۲ انتظار سبز |
+| بعدی | بازبینی و ادغام T-099؛ سپس اقدام ۲ پاسخ ۰۲۱ (Builder-Domain): گام v5 هسته (`module_schema`) و اجرای گام‌های ماژول در همان تراکنش با بررسی checksum، همراه آزمون‌های MG-04 (اقدام ۴)؛ بعد گام ۱ ماژول `budget` و آداپتور SQLite سقف بودجه. لایه‌ی تقویم منتظر PR #111؛ `AppTextField` منتظر ADR-UI-012؛ بذر دسته‌ها منتظر ADR-UI-005 |
+
 ## تصمیم‌هایی که از صاحب محصول لازم است (D3)
 - اکنون: پذیرش رسمی ADR-UI-004 (تقویم شمسی با محاسبه‌ی خودی پشت درگاه تقویم؛ همان تصمیم ۲۰۲۶-۱۱-۱۶)؛ پیش‌نیاز لایه‌ی تاریخ مرکزی و زیرعنوان تاریخ خانه.
 - اکنون: پذیرش ADR-UI-012 (توکن‌های فوکوس: `state-opacity.focus-layer` ۰٫۱۰، `size.focus-ring-width` ۲، `size.focus-ring-offset` ۲؛ ADVISOR_REPLY-014 C، AX-07)؛ پیش‌نویس در T-063؛ پیش از نمایش خانه در GTX-01 روی دسکتاپ.
