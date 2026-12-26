@@ -2,6 +2,7 @@
 // returned instance is the single writer connection; keep one per process.
 // Native only (dart:io, dart:ffi through drift): the web demo never imports
 // this file (ADR-0009: no finance data on web).
+// T-100: [ModuleMigrations] come from the app's module list (MG-05).
 
 import 'dart:io';
 
@@ -15,11 +16,14 @@ import 'migration.dart';
 AppDatabase openAppDatabase(
   File file, {
   List<Migration> migrations = appMigrations,
+  List<ModuleMigrations> modules = const <ModuleMigrations>[],
 }) =>
-    AppDatabase(NativeDatabase(file), migrations: migrations);
+    AppDatabase(NativeDatabase(file), migrations: migrations, modules: modules);
 
 /// A database that lives in memory only (tests).
 AppDatabase openInMemoryAppDatabase({
   List<Migration> migrations = appMigrations,
+  List<ModuleMigrations> modules = const <ModuleMigrations>[],
 }) =>
-    AppDatabase(NativeDatabase.memory(), migrations: migrations);
+    AppDatabase(NativeDatabase.memory(),
+        migrations: migrations, modules: modules);
