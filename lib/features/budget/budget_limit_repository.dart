@@ -2,9 +2,10 @@
 // §5) and its in-memory adapter (tests; the web demo keeps no finance data
 // in a file, ADR-0009).
 //
-// The SQLite adapter waits for ESC-021 (`module_schema` and module
-// migrations, MG-05). It must keep [BudgetLimitRepository.replaceActive]
-// atomic: one transaction for the stamp and the insert.
+// The SQLite adapter is `sqlite_budget_limit_repository.dart` (T-101, over
+// `budget` module step 1, MG-05); it keeps
+// [BudgetLimitRepository.replaceActive] atomic: one transaction for the
+// stamp and the insert.
 
 import 'package:bluehesab_mini/core/money/money.dart';
 
