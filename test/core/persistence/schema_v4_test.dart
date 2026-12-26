@@ -28,8 +28,11 @@ void main() {
   setUp(() => dir = Directory.systemTemp.createTempSync('t086_schema_'));
   tearDown(() => dir.deleteSync(recursive: true));
 
+  // T-100: pinned to steps 1..4 now that the build has later steps.
+  final List<Migration> v4Steps = appMigrations.sublist(0, 4);
+
   test('MG-01: v1..v3 are unchanged; v4 is the one new step', () {
-    expect(appMigrations.map((Migration m) => m.version), <int>[1, 2, 3, 4]);
+    expect(v4Steps.map((Migration m) => m.version), <int>[1, 2, 3, 4]);
     expect(
         appMigrations.take(3).map((Migration m) => m.checksum).toList(),
         <String>[...releasedChecksums, releasedV3Checksum]);
@@ -50,9 +53,9 @@ void main() {
     );
     await v3.close();
 
-    final AppDatabase upgraded = openAppDatabase(path);
+    final AppDatabase upgraded = openAppDatabase(path, migrations: v4Steps);
     expect(await upgraded.userVersion(), 4);
-    final AppDatabase fresh = openInMemoryAppDatabase();
+    final AppDatabase fresh = openInMemoryAppDatabase(migrations: v4Steps);
     expect(await fresh.userVersion(), 4);
     expect(await masterSchema(upgraded), await masterSchema(fresh));
     expect(await masterSchema(upgraded),

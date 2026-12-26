@@ -27,3 +27,20 @@ final class Migration {
   @override
   String toString() => 'Migration($version)';
 }
+
+/// T-100: the schema steps one module declares (DATA_MODEL §9 MG-05;
+/// ADVISOR_REPLY-021). The app passes these from its module list; the core
+/// never imports a module (MDC-T7). Each applied step is one
+/// `module_schema` row (`module_id`, `version`, `applied_at`, `checksum`).
+final class ModuleMigrations {
+  const ModuleMigrations(this.moduleId, this.steps);
+
+  /// Module id as in the module list, e.g. `budget`.
+  final String moduleId;
+
+  /// Forward-only steps, version 1 first; never edit a released one.
+  final List<Migration> steps;
+
+  @override
+  String toString() => 'ModuleMigrations($moduleId, ${steps.length})';
+}

@@ -13,7 +13,11 @@ const List<Migration> appMigrations = <Migration>[
   Migration(2, _v2),
   Migration(3, _v3),
   Migration(4, _v4),
+  Migration(5, _v5),
 ];
+
+/// T-100: first core step that has `module_schema`; module steps need it.
+const int moduleSchemaCoreVersion = 5;
 
 const List<String> _v1 = <String>[
   '''CREATE TABLE schema_migrations (
@@ -114,5 +118,19 @@ const List<String> _v4 = <String>[
   record_kind TEXT NOT NULL,
   record_id TEXT NOT NULL,
   created_at TEXT NOT NULL
+)''',
+];
+
+// T-100: `module_schema` (DATA_MODEL §5, verbatim; MG-05; ESC-021 ->
+// ADVISOR_REPLY-021 A). One row per applied module step with its checksum,
+// like `schema_migrations` for core steps (MG-01); `user_version` stays the
+// core version only.
+const List<String> _v5 = <String>[
+  '''CREATE TABLE module_schema (
+  module_id TEXT NOT NULL,
+  version INTEGER NOT NULL CHECK (version >= 1),
+  applied_at TEXT NOT NULL,
+  checksum TEXT NOT NULL,
+  PRIMARY KEY (module_id, version)
 )''',
 ];
