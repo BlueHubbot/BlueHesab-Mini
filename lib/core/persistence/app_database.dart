@@ -15,6 +15,9 @@
 // on open; each is recorded in `module_schema` and verified on every open; a
 // module recorded higher than the build is refused before any write; rows of
 // a module absent from this build are left untouched and unchecked (I-10).
+// T-102: when module steps alone are pending, [AppDatabase.beforeModuleOnlySteps]
+// runs first (the native bootstrap takes the MG-02 recovery copy there);
+// nothing is written before it and a throw stops the open.
 // Open it through `open_app_database.dart`; UI never sees this class
 // (AGENTS.md: only use-case interfaces).
 
@@ -80,9 +83,11 @@ final class AppDatabase extends GeneratedDatabase {
     List<Migration> migrations = appMigrations,
     List<ModuleMigrations> modules = const <ModuleMigrations>[],
     String Function() now = _utcNow,
+    Future<void> Function()? beforeModuleOnlySteps,
   })  : _migrations = migrations,
         _modules = modules,
-        _now = now {
+        _now = now,
+        _beforeModuleOnlySteps = beforeModuleOnlySteps {
     _checkOrder(migrations, 'migration');
     final Set<String> ids = <String>{};
     for (final ModuleMigrations module in modules) {
@@ -109,6 +114,10 @@ final class AppDatabase extends GeneratedDatabase {
   final List<ModuleMigrations> _modules;
   final String Function() _now;
 
+  /// Called once, before any write, when the core is current and only
+  /// module steps are pending (MG-02 with MG-05). A throw stops the open.
+  final Future<void> Function()? _beforeModuleOnlySteps;
+
   @override
   int get schemaVersion => _migrations.length;
 
@@ -125,8 +134,11 @@ final class AppDatabase extends GeneratedDatabase {
           await customStatement('PRAGMA foreign_keys = ON');
           await _checkHistory();
           // Only module steps pending (core unchanged): one transaction.
+          // No transaction is open and nothing has been written yet, so
+          // the file on disk is complete for the MG-02 copy (T-102).
           if (_modules.isNotEmpty &&
               (await _pendingModuleSteps()).isNotEmpty) {
+            await _beforeModuleOnlySteps?.call();
             await transaction(_applyModuleSteps);
           }
         },

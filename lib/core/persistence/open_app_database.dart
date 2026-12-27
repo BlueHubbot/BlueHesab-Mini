@@ -3,6 +3,8 @@
 // Native only (dart:io, dart:ffi through drift): the web demo never imports
 // this file (ADR-0009: no finance data on web).
 // T-100: [ModuleMigrations] come from the app's module list (MG-05).
+// T-102: [beforeModuleOnlySteps] is where the bootstrap takes the MG-02 copy
+// when only module steps are pending.
 
 import 'dart:io';
 
@@ -17,8 +19,12 @@ AppDatabase openAppDatabase(
   File file, {
   List<Migration> migrations = appMigrations,
   List<ModuleMigrations> modules = const <ModuleMigrations>[],
+  Future<void> Function()? beforeModuleOnlySteps,
 }) =>
-    AppDatabase(NativeDatabase(file), migrations: migrations, modules: modules);
+    AppDatabase(NativeDatabase(file),
+        migrations: migrations,
+        modules: modules,
+        beforeModuleOnlySteps: beforeModuleOnlySteps);
 
 /// A database that lives in memory only (tests).
 AppDatabase openInMemoryAppDatabase({

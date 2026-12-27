@@ -13,6 +13,9 @@
 // - the newest [copyForRecovery] `keep` sets are chosen by the fixed-width
 //   UTC stamp (then the version), never by plain file-name order;
 // - version 0 (an empty file) has nothing to recover: no copy.
+// T-102: [copyForModuleRecovery] takes the same copy when the core is current
+// but module steps are pending (MG-05: "the MG-02 recovery copy is also taken
+// when only module steps are pending").
 
 import 'dart:io';
 import 'dart:typed_data';
@@ -88,6 +91,32 @@ List<File> copyForRecovery(
   if (version == null || version == 0 || version >= targetVersion) {
     return const <File>[];
   }
+  return _copySet(database, version, stamp, keep);
+}
+
+/// The MG-02 copy before module-only steps (MG-05; T-102): copies
+/// [database] (and its present sidecars) to
+/// `<name>.recovery-v<version>-<stamp>` whatever its header version, as
+/// long as it is an SQLite file with version 1 or higher, then keeps the
+/// newest [keep] copy sets. The caller decides that module steps are
+/// pending; call it while nothing has been written (no open transaction).
+/// Returns the files written, the main copy first; empty for a missing,
+/// non-SQLite or version-0 file.
+///
+/// Throws [RecoveryCopyException] as [copyForRecovery] does.
+List<File> copyForModuleRecovery(
+  File database, {
+  required String stamp,
+  int keep = 3,
+}) {
+  final int? version = sqliteHeaderUserVersion(database);
+  if (version == null || version == 0) {
+    return const <File>[];
+  }
+  return _copySet(database, version, stamp, keep);
+}
+
+List<File> _copySet(File database, int version, String stamp, int keep) {
   final String copyPath = '${database.path}.recovery-v$version-$stamp';
   final List<(File, String)> plan = <(File, String)>[
     (database, copyPath),
