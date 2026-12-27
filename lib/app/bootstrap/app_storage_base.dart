@@ -5,17 +5,22 @@
 // only through use-cases; ADR-0003: the SQLite adapter shares the one writer
 // connection with the settings store).
 // T-089: the transactions port on the same storage, for `GetHomeBalance`.
+// T-102: the `budget` module's limits port (MG-05): the SQLite adapter when
+// the module list has `budget`, null when it does not (MDC-T7).
 
 import 'package:bluehesab_mini/core/accounts/account_repository.dart';
 import 'package:bluehesab_mini/core/settings/settings_store.dart';
 import 'package:bluehesab_mini/core/transactions/transaction_repository.dart';
+import 'package:bluehesab_mini/features/budget/budget_limit_repository.dart';
 
 /// The settings store the app runs on, and how it was obtained.
 final class AppStorage {
   /// A store backed by the app database file; [close] closes the one
   /// writer connection (ADR-0003).
   AppStorage.persistent(this.settings, Future<void> Function() close,
-      {required this.accounts, required this.transactions})
+      {required this.accounts,
+      required this.transactions,
+      required this.budgetLimits})
       : persistent = true,
         openError = null,
         _close = close;
@@ -27,6 +32,7 @@ final class AppStorage {
       : settings = InMemorySettingsStore(),
         accounts = InMemoryAccountRepository(),
         transactions = InMemoryTransactionRepository(),
+        budgetLimits = InMemoryBudgetLimitRepository(),
         persistent = false,
         _close = _noop;
 
@@ -38,6 +44,11 @@ final class AppStorage {
 
   /// The `transactions` table (DATA_MODEL §5), or memory (web, open error).
   final TransactionRepository transactions;
+
+  /// The `budget` module's `m_budget_limits` (DATA_MODEL §5), or memory
+  /// (web, open error); null when this build's module list has no `budget`
+  /// (MDC-T7).
+  final BudgetLimitRepository? budgetLimits;
 
   /// Whether settings survive a restart.
   final bool persistent;
