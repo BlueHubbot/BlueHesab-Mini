@@ -1023,6 +1023,14 @@ PR #51 ادغام شد (`492faf0`)؛ پس تصمیم‌های صاحب محصو�
 | T-102 (PR #136) | `lib/app/module_list.dart` (MDC-A3؛ فعلاً فقط گام‌های schema)؛ نسخه‌ی بازیابی MG-02 وقتی فقط گام ماژول در انتظار است (`beforeModuleOnlySteps` + `copyForModuleRecovery`، پیش از هر نوشتن؛ شکست ⇒ بازگشت به حافظه و فایل دست‌نخورده)؛ `AppStorage.budgetLimits` روی همان اتصال؛ MDC-T7 با فهرست خالی آزموده شد؛ CI سبز (۱۱۴۶ آزمون، ۱۳ تازه). با ادغام این PR، checksum گام ۱ `budget` منتشرشده حساب می‌شود و دیگر تغییر نمی‌کند |
 | بعدی | بازبینی و ادغام T-102؛ سپس هم‌ترازی `GetHomeBalance.monthExpense` با `GetMonthSpending` (DD-06) یا `ListBudgetPeriods` در دامنه‌ی بودجه؛ ثبت ماژول (`ModuleDescriptor`/`ModuleRegistry`، MDC-A3/A4) پیش از صفحه‌ی بودجه. لایه‌ی تقویم منتظر PR #111؛ `AppTextField` منتظر ADR-UI-012؛ بذر دسته‌ها منتظر ADR-UI-005 |
 
+## M1 — اجرای زمان‌بندی‌شده‌ی عصر (2026-12-27)
+| مورد | وضعیت |
+|---|---|
+| T-102 (PR #136) | بازبینی مستقل و ادغام شد (`ca38cff`، ۱۰ check سبز)؛ packet → MERGED؛ فهرست ماژول‌ها، کپی MG-02 پیش از گام‌های فقط‌ماژول و `SqliteBudgetLimitRepository` در bootstrap روی main؛ گام ۱ `budget` از این پس ثابت است |
+| PR #111 (پذیرش ADR-UI-004) | بدون تغییر؛ ادغام با صاحب محصول (D3) |
+| T-103 (PR #137) | `ModuleDescriptor` و `ModuleRegistry` (MDC-A3) در `lib/core/modules/`؛ `ModuleEnablement` روی `modules.enabled` (§4: پیش‌فرض از رجیستری، شناسه‌ی هسته هرگز ذخیره نمی‌شود، شناسه‌ی ناشناخته حذف نمی‌شود، خاموش/روشن فقط تنظیم را می‌نویسد)؛ `module_list.dart` اکنون توصیف‌گرها را دارد؛ MDC-T2 در سطح رجیستری، MDC-T3 در سطح وضعیت، MDC-T7؛ CI: ۱۱۸۲ آزمون سبز (۳۶ تازه)؛ تصمیم D1: مسیرها، سهم‌ها و نوشتن پیش‌فرض در bootstrap با packetهای ناوبری و اجرای اول |
+| بعدی | بازبینی و ادغام T-103؛ سپس هم‌ترازی `GetHomeBalance.monthExpense` با `GetMonthSpending` (DD-06) یا packet ناوبری (ND-01، MDC-A4: مقصدها از رجیستری؛ نیازمند go_router که ردیف حسابرسی دارد ولی هنوز وابستگی نیست). لایه‌ی تقویم منتظر PR #111؛ `AppTextField` منتظر ADR-UI-012؛ بذر دسته‌ها منتظر ADR-UI-005 |
+
 ## تصمیم‌هایی که از صاحب محصول لازم است (D3)
 - اکنون: پذیرش رسمی ADR-UI-004 (تقویم شمسی با محاسبه‌ی خودی پشت درگاه تقویم؛ همان تصمیم ۲۰۲۶-۱۱-۱۶)؛ پیش‌نیاز لایه‌ی تاریخ مرکزی و زیرعنوان تاریخ خانه.
 - اکنون: پذیرش ADR-UI-012 (توکن‌های فوکوس: `state-opacity.focus-layer` ۰٫۱۰، `size.focus-ring-width` ۲، `size.focus-ring-offset` ۲؛ ADVISOR_REPLY-014 C، AX-07)؛ پیش‌نویس در T-063؛ پیش از نمایش خانه در GTX-01 روی دسکتاپ.
