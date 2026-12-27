@@ -2,9 +2,10 @@
 // theme keys (DATA_MODEL §6 "Theme keys", ADR-UI-011, ADVISOR_REPLY-017).
 //
 // Only keys whose values and default are stated by a source are here.
-// Not yet: `ui.homeLayout` (HM-05), `nav.pins` (BN-02), `modules.enabled`
-// (MODULE_CONTRACT), `app.timezone` (timezone layer), `app.schemaVersion`
-// (migrations).
+// Not yet: `ui.homeLayout` (HM-05), `nav.pins` (BN-02), `app.timezone`
+// (timezone layer), `app.schemaVersion` (migrations). `modules.enabled`
+// lives with the registry, whose descriptors give its default
+// (`core/modules/module_enablement.dart`, T-103).
 
 import '../format/date_formatter.dart';
 import '../format/number_formatter.dart';

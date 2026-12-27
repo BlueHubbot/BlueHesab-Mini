@@ -79,3 +79,29 @@ final class CurrencySettingKey extends SettingKey<Currency> {
   @override
   Object toJson(Currency value) => value.code;
 }
+
+/// A JSON array of strings (T-103: `modules.enabled`, DATA_MODEL §6). A
+/// value that is not an array, or holds anything but strings, is not valid.
+/// Order and duplicates are kept as stored; the owner of the key decides
+/// what they mean.
+final class StringListSettingKey extends SettingKey<List<String>> {
+  const StringListSettingKey(super.key, super.defaultValue);
+
+  @override
+  List<String>? fromJson(Object? json) {
+    if (json is! List<Object?>) {
+      return null;
+    }
+    final List<String> out = <String>[];
+    for (final Object? e in json) {
+      if (e is! String) {
+        return null;
+      }
+      out.add(e);
+    }
+    return List<String>.unmodifiable(out);
+  }
+
+  @override
+  Object toJson(List<String> value) => List<String>.of(value);
+}
