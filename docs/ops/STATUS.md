@@ -1015,6 +1015,14 @@ PR #51 ادغام شد (`492faf0`)؛ پس تصمیم‌های صاحب محصو�
 | T-101 (PR #135) | گام ۱ ماژول `budget` (`m_budget_limits` عین DATA_MODEL §5، checksum ثابت) و `SqliteBudgetLimitRepository` (`replaceActive` اتمی)؛ یک مجموعه‌ی آزمون قرارداد روی حافظه و SQLite؛ CI: ۱۱۳۳ آزمون سبز (۱۷ تازه)؛ تصمیم D1: سیم‌کشی فهرست ماژول‌ها در bootstrap و کپی MG-02 برای گام‌های فقط‌ماژول با هم در T-102 تا هیچ ساختی گام ماژول را بی کپی اجرا نکند |
 | بعدی | بازبینی و ادغام T-101؛ سپس T-102 (Builder-Domain/Platform): `app/module_list.dart`، کپی MG-02 وقتی فقط گام ماژول در انتظار است، اتصال `SqliteBudgetLimitRepository` در bootstrap، MDC-T7 با حذف `budget`. لایه‌ی تقویم منتظر PR #111؛ `AppTextField` منتظر ADR-UI-012؛ بذر دسته‌ها منتظر ADR-UI-005 |
 
+## M1 — اجرای زمان‌بندی‌شده (2026-12-27)
+| مورد | وضعیت |
+|---|---|
+| T-101 (PR #135) | بازبینی مستقل و ادغام شد (`6b47d00`، ۱۰ check سبز؛ checksum گام ۱ مستقل دوباره محاسبه شد)؛ packet → MERGED؛ گام ۱ ماژول `budget` و `SqliteBudgetLimitRepository` روی main |
+| PR #111 (پذیرش ADR-UI-004) | بدون تغییر؛ ادغام با صاحب محصول (D3) |
+| T-102 (PR #136) | `lib/app/module_list.dart` (MDC-A3؛ فعلاً فقط گام‌های schema)؛ نسخه‌ی بازیابی MG-02 وقتی فقط گام ماژول در انتظار است (`beforeModuleOnlySteps` + `copyForModuleRecovery`، پیش از هر نوشتن؛ شکست ⇒ بازگشت به حافظه و فایل دست‌نخورده)؛ `AppStorage.budgetLimits` روی همان اتصال؛ MDC-T7 با فهرست خالی آزموده شد؛ CI سبز (۱۱۴۶ آزمون، ۱۳ تازه). با ادغام این PR، checksum گام ۱ `budget` منتشرشده حساب می‌شود و دیگر تغییر نمی‌کند |
+| بعدی | بازبینی و ادغام T-102؛ سپس هم‌ترازی `GetHomeBalance.monthExpense` با `GetMonthSpending` (DD-06) یا `ListBudgetPeriods` در دامنه‌ی بودجه؛ ثبت ماژول (`ModuleDescriptor`/`ModuleRegistry`، MDC-A3/A4) پیش از صفحه‌ی بودجه. لایه‌ی تقویم منتظر PR #111؛ `AppTextField` منتظر ADR-UI-012؛ بذر دسته‌ها منتظر ADR-UI-005 |
+
 ## تصمیم‌هایی که از صاحب محصول لازم است (D3)
 - اکنون: پذیرش رسمی ADR-UI-004 (تقویم شمسی با محاسبه‌ی خودی پشت درگاه تقویم؛ همان تصمیم ۲۰۲۶-۱۱-۱۶)؛ پیش‌نیاز لایه‌ی تاریخ مرکزی و زیرعنوان تاریخ خانه.
 - اکنون: پذیرش ADR-UI-012 (توکن‌های فوکوس: `state-opacity.focus-layer` ۰٫۱۰، `size.focus-ring-width` ۲، `size.focus-ring-offset` ۲؛ ADVISOR_REPLY-014 C، AX-07)؛ پیش‌نویس در T-063؛ پیش از نمایش خانه در GTX-01 روی دسکتاپ.
