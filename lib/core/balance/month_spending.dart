@@ -11,9 +11,9 @@
 
 import '../money/money.dart';
 import '../transactions/transaction.dart';
-import '../transactions/transaction_query.dart';
 import '../transactions/transaction_repository.dart';
 import 'home_balance.dart' show DateRange;
+import 'period_sum.dart';
 
 final BigInt _hundred = BigInt.from(100);
 
@@ -58,8 +58,9 @@ final class MonthSpending {
   String toString() => 'MonthSpending($total, change: $changePercent)';
 }
 
-/// Rows read per repository call while summing.
-const int monthSpendingPageSize = 200;
+/// Rows read per repository call while summing (T-104: the shared
+/// [periodSumPageSize]).
+const int monthSpendingPageSize = periodSumPageSize;
 
 /// Computes [MonthSpending] from the transactions (HM-04, DD-11).
 final class GetMonthSpending {
@@ -88,28 +89,9 @@ final class GetMonthSpending {
 
   /// Σ amount of the non-deleted expense rows of [range] in [currency]
   /// (DD-07: transfers are never expense; DD-08: deleted rows never count;
-  /// DD-06: rows of archived accounts do).
-  Future<BigInt> _expense(DateRange range, Currency currency) async {
-    final TransactionFilter filter =
-        TransactionFilter(range: range, kind: TransactionKind.expense);
-    BigInt sum = BigInt.zero;
-    TransactionCursor? after;
-    while (true) {
-      final List<Transaction> rows = await _transactions.listNewestFirst(
-          filter,
-          limit: monthSpendingPageSize,
-          after: after);
-      for (final Transaction t in rows) {
-        if (t.kind == TransactionKind.expense &&
-            !t.isDeleted &&
-            t.currency == currency) {
-          sum += t.amount.minor;
-        }
-      }
-      if (rows.length < monthSpendingPageSize) {
-        return sum;
-      }
-      after = TransactionCursor.after(rows.last);
-    }
-  }
+  /// DD-06: rows of archived accounts do). T-104: the same sum as the Home
+  /// card's month expense ([sumInPeriod]).
+  Future<BigInt> _expense(DateRange range, Currency currency) =>
+      sumInPeriod(_transactions,
+          range: range, kind: TransactionKind.expense, currency: currency);
 }

@@ -6,6 +6,13 @@
 // range given by the caller: its boundaries belong to the calendar layer
 // (I-08; ADR-UI-004), so nothing here knows which calendar is in use.
 // Display (unit, digits, «+N») is the formatter's and the UI's job.
+//
+// T-104 (DD-06 alignment): the totals stay those of the active accounts
+// (SC-05), but the month rows count every non-deleted income/expense row of
+// the range in the card's one currency, archived accounts included (DD-06:
+// archived accounts keep their history and appear in reports). They use the
+// same sum as the `monthSpending` widget ([sumInPeriod]), so the card's
+// month expense row and the widget never disagree for the same range.
 
 import '../accounts/account.dart';
 import '../accounts/account_repository.dart';
@@ -13,6 +20,7 @@ import '../money/money.dart';
 import '../transactions/account_balance.dart';
 import '../transactions/transaction.dart';
 import '../transactions/transaction_repository.dart';
+import 'period_sum.dart';
 
 /// An inclusive range of calendar dates, `yyyy-MM-dd` (DT-B).
 final class DateRange {
@@ -110,32 +118,10 @@ final class GetHomeBalance {
 
     // SC-05: currency order = first account of each currency in the list.
     final Map<Currency, BigInt> totals = <Currency, BigInt>{};
-    BigInt income = BigInt.zero;
-    BigInt expense = BigInt.zero;
     for (final Account a in active) {
       final List<Transaction> rows = await _transactions.listForAccount(a.id);
       final Money balance = accountBalance(a, rows); // I-04, I-06, I-07
       totals[a.currency] = (totals[a.currency] ?? BigInt.zero) + balance.minor;
-      if (month == null) {
-        continue;
-      }
-      for (final Transaction t in rows) {
-        // Income and expense rows touch only their own account, so each is
-        // seen once; transfers are never income or expense (I-03).
-        if (t.isDeleted ||
-            t.accountId != a.id ||
-            !month.contains(t.occurredOn)) {
-          continue;
-        }
-        switch (t.kind) {
-          case TransactionKind.income:
-            income += t.amount.minor;
-          case TransactionKind.expense:
-            expense += t.amount.minor;
-          case TransactionKind.transfer:
-            break;
-        }
-      }
     }
 
     final List<Money> byCurrency = List<Money>.unmodifiable(<Money>[
@@ -146,7 +132,13 @@ final class GetHomeBalance {
       // SC-05: with several currencies there are no month rows (MN-06).
       return HomeBalance(totals: byCurrency);
     }
+    // T-104: every non-deleted row of the range in this currency, whatever
+    // the account's status (DD-06, DD-07, DD-08); same sum as HM-04.
     final Currency only = byCurrency.single.currency;
+    final BigInt income = await sumInPeriod(_transactions,
+        range: month, kind: TransactionKind.income, currency: only);
+    final BigInt expense = await sumInPeriod(_transactions,
+        range: month, kind: TransactionKind.expense, currency: only);
     return HomeBalance(
       totals: byCurrency,
       monthIncome: Money(income, only),
