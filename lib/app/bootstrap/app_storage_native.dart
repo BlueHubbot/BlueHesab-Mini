@@ -37,15 +37,18 @@ Future<AppStorage> openAppStorage() =>
 /// Opens (creates or migrates, MG-01) the database in the directory that
 /// [directory] gives. A file older than this build is first copied for
 /// recovery (MG-02, stamped with [now]); so is a current file when only
-/// steps of [modules] are pending (MG-05). Any failure — the directory, the
-/// recovery copy, a file newer than this build (MG-03), a history that does
-/// not match — falls back to an in-memory store with [AppStorage.openError]
-/// set; the file is never modified or deleted here.
+/// steps of [modules] (default: the app's module list) are pending
+/// (MG-05). Any failure — the directory, the recovery copy, a file newer
+/// than this build (MG-03), a history that does not match — falls back to
+/// an in-memory store with [AppStorage.openError] set; the file is never
+/// modified or deleted here.
 Future<AppStorage> openNativeAppStorage(
   Future<Directory> Function() directory, {
   DateTime Function() now = DateTime.now,
-  List<ModuleMigrations> modules = appModuleMigrations,
+  List<ModuleMigrations>? modules,
 }) async {
+  // T-103: the default comes from the descriptor list (not a const).
+  final List<ModuleMigrations> steps = modules ?? appModuleMigrations;
   AppDatabase? db;
   try {
     final Directory dir = await directory();
@@ -55,7 +58,7 @@ Future<AppStorage> openNativeAppStorage(
     final String stamp = recoveryStamp(now());
     copyForRecovery(file, targetVersion: appMigrations.length, stamp: stamp);
     final AppDatabase opened = openAppDatabase(file,
-        modules: modules,
+        modules: steps,
         beforeModuleOnlySteps: () async {
           copyForModuleRecovery(file, stamp: stamp);
         });
@@ -66,7 +69,7 @@ Future<AppStorage> openNativeAppStorage(
     return AppStorage.persistent(SqliteSettingsStore(opened), opened.close,
         accounts: SqliteAccountRepository(opened),
         transactions: SqliteTransactionRepository(opened),
-        budgetLimits: modules.any(
+        budgetLimits: steps.any(
                 (ModuleMigrations m) => m.moduleId == budgetModuleId)
             ? SqliteBudgetLimitRepository(opened)
             : null);
