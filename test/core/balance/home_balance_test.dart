@@ -1,11 +1,15 @@
 // T-088: GetHomeBalance on the in-memory and the SQLite repositories (HM-03,
 // SC-05 / IN-7, MN-06; DATA_MODEL §1.3, §2; I-01, I-03, I-06, I-07, I-08).
+// T-104: month rows include archived accounts' rows (DD-06) and match
+// GetMonthSpending.
 // Synthetic data only.
 
 import 'package:bluehesab_mini/core/accounts/account.dart';
 import 'package:bluehesab_mini/core/accounts/account_repository.dart';
 import 'package:bluehesab_mini/core/accounts/sqlite_account_repository.dart';
 import 'package:bluehesab_mini/core/balance/home_balance.dart';
+import 'package:bluehesab_mini/core/balance/month_spending.dart';
+import 'package:bluehesab_mini/core/balance/period_sum.dart';
 import 'package:bluehesab_mini/core/money/money.dart';
 import 'package:bluehesab_mini/core/persistence/app_database.dart';
 import 'package:bluehesab_mini/core/persistence/open_app_database.dart';
@@ -185,19 +189,77 @@ void contract(String name, Future<Env> Function() open) {
       expect(await e.get(month: december), b);
     });
 
-    test('archived accounts and their rows are not counted', () async {
+    test('archived accounts are not in the totals; T-104 (DD-06): their '
+        'rows of the month are in the month rows', () async {
       await e.seed(<Account>[
         account('cash', 1, opening: irr(100)),
         account('old', 2, opening: irr(1000000), archived: true),
       ], <Transaction>[
         // Rows written before the account was archived.
         tx(income, 'old', irr(500)),
+        tx(expense, 'old', irr(70)),
+        tx(expense, 'cash', irr(10)),
+        // Outside the month, deleted: not in the month rows.
+        tx(expense, 'old', irr(9000), occurredOn: '2026-11-30'),
+        tx(income, 'old', irr(8000), deleted: true),
+      ]);
+      final HomeBalance b = await e.get(month: december);
+      expect(b.totals, <Money>[irr(90)]);
+      expect(b.monthIncome, irr(500));
+      expect(b.monthExpense, irr(70 + 10));
+    });
+
+    test('T-104: month rows are in the one active currency only; an '
+        'archived account of another currency adds no row and no total '
+        '(SC-05, MN-06)', () async {
+      await e.seed(<Account>[
+        account('cash', 1, opening: irr(100)),
+        account('wise', 2, opening: usd(1000), archived: true),
+      ], <Transaction>[
+        tx(income, 'wise', usd(250)),
+        tx(expense, 'wise', usd(40)),
         tx(expense, 'cash', irr(10)),
       ]);
       final HomeBalance b = await e.get(month: december);
       expect(b.totals, <Money>[irr(90)]);
       expect(b.monthIncome, irr(0));
       expect(b.monthExpense, irr(10));
+    });
+
+    test('T-104: month expense equals GetMonthSpending for the same range '
+        'and currency (HM-03 vs HM-04, DD-06)', () async {
+      await e.seed(<Account>[
+        account('cash', 1, opening: irr(100)),
+        account('bank', 2),
+        account('old', 3, archived: true),
+      ], <Transaction>[
+        tx(expense, 'cash', irr(10)),
+        tx(expense, 'bank', irr(200)),
+        tx(expense, 'old', irr(3000)),
+        tx(expense, 'old', irr(40000), deleted: true),
+        tx(transfer, 'cash', irr(5), toAccountId: 'bank'),
+        tx(income, 'bank', irr(600000)),
+        tx(expense, 'cash', irr(7000000), occurredOn: '2027-01-01'),
+      ]);
+      final HomeBalance b = await e.get(month: december);
+      final MonthSpending w = await GetMonthSpending(e.transactions)(
+          current: december, currency: Currency.irr);
+      expect(b.monthExpense, irr(10 + 200 + 3000));
+      expect(w.total, b.monthExpense);
+    });
+
+    test('T-104: more rows than one page are all counted', () async {
+      const int n = periodSumPageSize * 2 + 7;
+      await e.seed(<Account>[
+        account('cash', 1),
+        account('old', 2, archived: true),
+      ], <Transaction>[
+        for (int i = 0; i < n; i++)
+          tx(i.isEven ? expense : income, i % 3 == 0 ? 'old' : 'cash', irr(1)),
+      ]);
+      final HomeBalance b = await e.get(month: december);
+      expect(b.monthExpense, irr((n + 1) ~/ 2));
+      expect(b.monthIncome, irr(n ~/ 2));
     });
 
     test('no month range ⇒ totals only', () async {
@@ -271,6 +333,13 @@ void main() {
       expect(() => DateRange('2026-03-01', 'x'), throwsArgumentError);
       expect(() => DateRange('2026-03-02', '2026-03-01'), throwsArgumentError);
     });
+  });
+
+  test('T-104: sumInPeriod refuses a transfer kind (DD-07, I-03)', () {
+    expect(
+        () => sumInPeriod(InMemoryTransactionRepository(),
+            range: december, kind: transfer, currency: Currency.irr),
+        throwsArgumentError);
   });
 
   contract('memory', memoryEnv);
