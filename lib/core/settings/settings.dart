@@ -3,6 +3,7 @@
 //
 // UI and features read settings only through this class (AGENTS.md: no
 // direct DB access from the UI).
+// T-103: [Settings.isStored] for first-run defaults (MODULE_CONTRACT §4).
 
 import 'dart:convert';
 
@@ -33,6 +34,11 @@ final class Settings {
     }
     return key.fromJson(json) ?? key.defaultValue;
   }
+
+  /// Whether a row for [key] is stored, valid or not (T-103: first-run
+  /// defaults of `modules.enabled`, MODULE_CONTRACT §4).
+  Future<bool> isStored(SettingKey<Object> key) async =>
+      await _store.read(key.key) != null;
 
   /// Stores [value] for [key] with `updated_at` = the clock in UTC.
   Future<void> write<T extends Object>(SettingKey<T> key, T value) =>
