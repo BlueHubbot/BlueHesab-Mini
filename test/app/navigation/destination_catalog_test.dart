@@ -193,25 +193,27 @@ void main() {
   });
 
   group('sidebar (SB-02, SB-03)', () {
-    List<(NavGroup, List<DestinationId>)> flat(Set<DestinationId> e) =>
-        <(NavGroup, List<DestinationId>)>[
-          for (final SidebarGroup g in sidebarGroups(e)) (g.group, g.members),
+    // Records holding lists compare the lists by identity, so each group is
+    // flattened to "group: member, member".
+    List<String> flat(Set<DestinationId> e) => <String>[
+          for (final SidebarGroup g in sidebarGroups(e))
+            '${g.group.name}: '
+                '${g.members.map((DestinationId d) => d.name).join(', ')}',
         ];
 
     test('all modules: home, finance, life, assistant; no settings', () {
-      expect(flat(on(allOptional)), <(NavGroup, List<DestinationId>)>[
-        (NavGroup.none, <DestinationId>[home]),
-        (NavGroup.finance, <DestinationId>[accounting, budget, markets, reports]),
-        (NavGroup.life, <DestinationId>[tasks, health, car]),
-        (NavGroup.assistant, <DestinationId>[assistant]),
+      expect(flat(on(allOptional)), <String>[
+        'none: home',
+        'finance: accounting, budget, markets, reports',
+        'life: tasks, health, car',
+        'assistant: assistant',
       ]);
     });
 
     test('a group without enabled members is absent', () {
-      expect(flat(on(const <String>['budget'])),
-          <(NavGroup, List<DestinationId>)>[
-        (NavGroup.none, <DestinationId>[home]),
-        (NavGroup.finance, <DestinationId>[accounting, budget, reports]),
+      expect(flat(on(const <String>['budget'])), <String>[
+        'none: home',
+        'finance: accounting, budget, reports',
       ]);
     });
   });
