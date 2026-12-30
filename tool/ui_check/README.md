@@ -73,6 +73,7 @@ Source `design/copy/copy_fa.json` (one KN-01 key per «…» text, KN-02 Latin p
 | TN-12 الف | the text, parameters mapped to their Persian names, is one «…» text of the last cell of its row in `09-tone-and-copy.md` |
 | TN-12 ب (subset) | no «!», «...», Arabic ي/ك, Latin or Arabic-Indic digits, space before ، ؛ ؟ . !, emoji, WR-01 sample words without ZWNJ |
 | MC-21 (partial) | every «…» text of a listed family's row has a key; the generated file equals a fresh generation |
+| ND-03 (T-107) | destination titles `nav.<id>.title` / `nav.<id>.short` (KN-01): `<id>` is a row of table 5-1, read only under `### ۵-۱` of `05-navigation-home-modules.md` (not the SB-02 group table); the text equals that row's «عنوان کامل» / «عنوان کوتاه» cell; a short title has at most 9 characters, ZWNJ not counted; no parameter; TN-12 ب applies; every 5-1 row has both keys (reported as MC-21) |
 
 Not yet: key and row consumers (MC-21 rest; first consumer is the Home page), TN-12 پ/ت/ج/چ, other languages (KN-05). The stage runs through `test/tool/ui_check_copy_test.dart` in `flutter test`; the `all` command and the VR-05 report do not include it, so MC-21 stays `UNCOVERED` there.
 

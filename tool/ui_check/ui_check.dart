@@ -173,10 +173,12 @@ int _runCopy(
     return 0;
   }
   final List<int>? spec = read(copySpecPath);
+  final List<int>? navSpec = read(copyNavSpecPath);
   final CopyResult result = runCopyStage(
     sourceBytes: source,
     specText: spec == null ? null : utf8.decode(spec),
     generatedBytes: read(copyGeneratedPath),
+    navSpecText: navSpec == null ? null : utf8.decode(navSpec),
   );
   for (final String line in result.report) {
     out.writeln(line);

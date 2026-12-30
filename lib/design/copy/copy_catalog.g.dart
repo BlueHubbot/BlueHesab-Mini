@@ -4,6 +4,9 @@
 // Persian copy catalog v0 (section 9, tables 9-4; KN-01…KN-06).
 // Every text equals a quoted text of its row in
 // docs/design/ui-spec/09-tone-and-copy.md (TN-12).
+// Destination titles (`nav.<id>.title`, `nav.<id>.short`) equal
+// table 5-1 of docs/design/ui-spec/05-navigation-home-modules.md
+// (KN-01, ND-03).
 // Identifiers are the lowerCamelCase of the KN-01 key by `camel()`
 // of tool/ui_check/src/generator.dart (KN-01 mapping:
 // docs/design/SPEC_ERRATA.md SE-18).
@@ -228,4 +231,64 @@ abstract final class CopyFa {
 
   /// FMX-11 · `fmx.11`
   static String fmx11({required String title, required String value}) => '${title}: ${value}';
+
+  /// 5-1 · `nav.home.title`
+  static const String navHomeTitle = 'خانه';
+
+  /// 5-1 · `nav.home.short`
+  static const String navHomeShort = 'خانه';
+
+  /// 5-1 · `nav.accounting.title`
+  static const String navAccountingTitle = 'حسابداری';
+
+  /// 5-1 · `nav.accounting.short`
+  static const String navAccountingShort = 'حسابداری';
+
+  /// 5-1 · `nav.budget.title`
+  static const String navBudgetTitle = 'بودجه و اهداف مالی';
+
+  /// 5-1 · `nav.budget.short`
+  static const String navBudgetShort = 'بودجه';
+
+  /// 5-1 · `nav.tasks.title`
+  static const String navTasksTitle = 'کارها و تقویم';
+
+  /// 5-1 · `nav.tasks.short`
+  static const String navTasksShort = 'کارها';
+
+  /// 5-1 · `nav.health.title`
+  static const String navHealthTitle = 'عادت‌ها و سلامت';
+
+  /// 5-1 · `nav.health.short`
+  static const String navHealthShort = 'سلامت';
+
+  /// 5-1 · `nav.car.title`
+  static const String navCarTitle = 'خودرو';
+
+  /// 5-1 · `nav.car.short`
+  static const String navCarShort = 'خودرو';
+
+  /// 5-1 · `nav.markets.title`
+  static const String navMarketsTitle = 'دارایی‌ها و بازارها';
+
+  /// 5-1 · `nav.markets.short`
+  static const String navMarketsShort = 'بازارها';
+
+  /// 5-1 · `nav.assistant.title`
+  static const String navAssistantTitle = 'دستیار هوشمند';
+
+  /// 5-1 · `nav.assistant.short`
+  static const String navAssistantShort = 'دستیار';
+
+  /// 5-1 · `nav.reports.title`
+  static const String navReportsTitle = 'گزارش‌ها';
+
+  /// 5-1 · `nav.reports.short`
+  static const String navReportsShort = 'گزارش‌ها';
+
+  /// 5-1 · `nav.settings.title`
+  static const String navSettingsTitle = 'تنظیمات';
+
+  /// 5-1 · `nav.settings.short`
+  static const String navSettingsShort = 'تنظیمات';
 }

@@ -17,7 +17,13 @@
 // - TN-12 ب (subset): no «!», «...», Arabic yeh/kaf, Latin or Arabic-Indic
 //   digits, space before punctuation, emoji, or WR-01 sample words without
 //   ZWNJ;
-// - the committed generated file equals a fresh generation (as MC-02).
+// - the committed generated file equals a fresh generation (as MC-02);
+// - destination titles (T-107; KN-01, ND-03): a `nav.<id>.title` or
+//   `nav.<id>.short` key names a row of table 5-1 (section 5-1 of
+//   05-navigation-home-modules.md only), its text equals that row's
+//   «عنوان کامل» or «عنوان کوتاه» cell, a short title has at most 9
+//   characters without ZWNJ, there is no parameter, TN-12 ب applies, and
+//   every 5-1 row has both keys (MC-21).
 // Not checked in v0: consumers of keys and rows, TN-12 پ/ت/ج/چ, other
 // languages (T-050 packet).
 
@@ -33,6 +39,13 @@ const String copyGeneratedPath = 'lib/design/copy/copy_catalog.g.dart';
 
 /// Repository path of section 9 (tables 9-4).
 const String copySpecPath = 'docs/design/ui-spec/09-tone-and-copy.md';
+
+/// Repository path of section 5 (table 5-1, destination titles; KN-01).
+const String copyNavSpecPath =
+    'docs/design/ui-spec/05-navigation-home-modules.md';
+
+/// ND-03: most characters of a short destination title, ZWNJ not counted.
+const int maxShortTitleLength = 9;
 
 /// KN-02: Latin parameter name in the key file to the Persian name used in
 /// the tables of section 9.
@@ -67,6 +80,8 @@ const List<String> _missingZwnj = <String>[
 
 final RegExp _keyFormat =
     RegExp(r'^([a-z]+)\.(\d{2})(?:\.([a-z][A-Za-z0-9]*))?$');
+final RegExp _navKeyFormat = RegExp(r'^nav\.([a-z]+)\.(title|short)$');
+final RegExp _destinationCell = RegExp(r'^`([a-z]+)`$');
 final RegExp _paramPattern = RegExp(r'\{([^{}]*)\}');
 final RegExp _quoted = RegExp('«([^»]*)»');
 final RegExp _rowId = RegExp(r'^[A-Z]+-\d{2}$');
@@ -123,8 +138,14 @@ class CopyEntry {
   /// Text with KN-02 Latin parameters, e.g. `+{n} ارز دیگر`.
   final String text;
 
-  /// Row ID of table 9-4, e.g. `HMX-03`.
+  /// True for a destination title key (`nav.…`, table 5-1; KN-01).
+  bool get isNav => key.startsWith('nav.');
+
+  /// Row ID of table 9-4, e.g. `HMX-03`; `5-1` for a destination title.
   String get id {
+    if (isNav) {
+      return '5-1';
+    }
     final List<String> parts = key.split('.');
     return '${parts[0].toUpperCase()}-${parts[1]}';
   }
@@ -245,6 +266,79 @@ Map<String, List<String>> parseSpecRows(String specText) {
   return rows;
 }
 
+/// The two titles of one row of table 5-1.
+typedef DestinationTitles = ({String title, String short});
+
+/// Rows of table 5-1 in [sectionText] (section 5): destination id to its
+/// «عنوان کامل» and «عنوان کوتاه» cells. Only lines under the `### ۵-۱`
+/// heading count, so the SB-02 group table is never read.
+Map<String, DestinationTitles> parseDestinationRows(String sectionText) {
+  final Map<String, DestinationTitles> rows = <String, DestinationTitles>{};
+  bool inside = false;
+  for (final String raw in const LineSplitter().convert(sectionText)) {
+    final String line = raw.trim();
+    if (line.startsWith('### ')) {
+      inside = line.startsWith('### ۵-۱');
+      continue;
+    }
+    if (!inside ||
+        line.length < 2 ||
+        !line.startsWith('|') ||
+        !line.endsWith('|')) {
+      continue;
+    }
+    final List<String> cells = line
+        .substring(1, line.length - 1)
+        .split('|')
+        .map((String c) => c.trim())
+        .toList();
+    final RegExpMatch? m =
+        cells.isEmpty ? null : _destinationCell.firstMatch(cells.first);
+    if (m == null || cells.length < 3) {
+      continue;
+    }
+    rows[m.group(1)!] = (title: cells[1], short: cells[2]);
+  }
+  return rows;
+}
+
+/// ND-03 length of a short title: characters without ZWNJ (U+200C).
+int shortTitleLength(String text) =>
+    text.runes.where((int r) => r != 0x200C).length;
+
+/// Findings of one destination title key against [rows] (table 5-1).
+List<String> _navFindings(CopyEntry e, Map<String, DestinationTitles> rows) {
+  final List<String> out = <String>[];
+  final RegExpMatch? m = _navKeyFormat.firstMatch(e.key);
+  if (m == null) {
+    out.add('KN-01 key `${e.key}` is not `nav.<id>.title` or '
+        '`nav.<id>.short`');
+    return out;
+  }
+  if (e.params.isNotEmpty) {
+    out.add('KN-02 key `${e.key}`: a destination title has no parameter');
+  }
+  out.addAll(styleFindings(e.key, e.text));
+  final DestinationTitles? row = rows[m.group(1)!];
+  if (row == null) {
+    out.add('ND-03 key `${e.key}`: destination `${m.group(1)}` is not a row '
+        'of table 5-1 in $copyNavSpecPath');
+    return out;
+  }
+  final bool isShort = m.group(2) == 'short';
+  final String cell = isShort ? row.short : row.title;
+  if (e.text != cell) {
+    out.add('ND-03 key `${e.key}`: «${e.text}» is not the table 5-1 cell '
+        '«$cell»');
+  }
+  if (isShort && shortTitleLength(e.text) > maxShortTitleLength) {
+    out.add('ND-03 key `${e.key}`: short title has '
+        '${shortTitleLength(e.text)} characters without ZWNJ (at most '
+        '$maxShortTitleLength)');
+  }
+  return out;
+}
+
 /// TN-12 ب subset for one text.
 List<String> styleFindings(String key, String text) {
   final List<String> out = <String>[];
@@ -302,6 +396,9 @@ String generateCopyCatalog(List<CopyEntry> entries) {
     ..writeln('// Persian copy catalog v0 (section 9, tables 9-4; KN-01…KN-06).')
     ..writeln('// Every text equals a quoted text of its row in')
     ..writeln('// $copySpecPath (TN-12).')
+    ..writeln('// Destination titles (`nav.<id>.title`, `nav.<id>.short`) equal')
+    ..writeln('// table 5-1 of $copyNavSpecPath')
+    ..writeln('// (KN-01, ND-03).')
     ..writeln('// Identifiers are the lowerCamelCase of the KN-01 key by `camel()`')
     ..writeln('// of tool/ui_check/src/generator.dart (KN-01 mapping:')
     ..writeln('// docs/design/SPEC_ERRATA.md SE-18).')
@@ -328,11 +425,14 @@ String generateCopyCatalog(List<CopyEntry> entries) {
   return b.toString();
 }
 
-/// Runs every check of the stage. Missing inputs are findings.
+/// Runs every check of the stage. Missing inputs are findings; a missing
+/// [navSpecText] (section 5) is a finding as soon as a `nav.` key exists,
+/// and without it table 5-1 coverage is not checked.
 CopyResult runCopyStage({
   required List<int>? sourceBytes,
   required String? specText,
   required List<int>? generatedBytes,
+  String? navSpecText,
 }) {
   final List<String> findings = <String>[];
   final List<String> report = <String>[];
@@ -352,10 +452,27 @@ CopyResult runCopyStage({
   }
 
   final Map<String, List<String>> rows = parseSpecRows(specText);
+  final Map<String, DestinationTitles>? destinations =
+      navSpecText == null ? null : parseDestinationRows(navSpecText);
+  if (destinations != null && destinations.isEmpty) {
+    findings.add('ND-03 table 5-1 has no row in $copyNavSpecPath');
+  }
   final Set<String> covered = <String>{};
+  final Set<String> navCovered = <String>{};
+  int navKeys = 0;
   findings.addAll(identifierFindings(source.entries));
 
   for (final CopyEntry e in source.entries) {
+    if (e.isNav) {
+      navKeys++;
+      if (destinations == null) {
+        findings.add('ND-03 key `${e.key}`: $copyNavSpecPath not found');
+        continue;
+      }
+      findings.addAll(_navFindings(e, destinations));
+      navCovered.add(e.key);
+      continue;
+    }
     if (!_keyFormat.hasMatch(e.key)) {
       findings.add('KN-01 key `${e.key}` is not `<family>.<NN>[.<suffix>]`');
       continue;
@@ -403,6 +520,17 @@ CopyResult runCopyStage({
     }
   }
 
+  if (destinations != null) {
+    for (final String id in destinations.keys) {
+      for (final String suffix in const <String>['title', 'short']) {
+        if (!navCovered.contains('nav.$id.$suffix')) {
+          findings.add('MC-21 table 5-1 row `$id`: key `nav.$id.$suffix` '
+              'is missing from $copySourcePath');
+        }
+      }
+    }
+  }
+
   final String fresh = generateCopyCatalog(source.entries);
   if (generatedBytes == null) {
     findings.add('MC-21 $copyGeneratedPath is missing (run: dart run '
@@ -425,11 +553,12 @@ CopyResult runCopyStage({
   report
     ..add('copy stage (T-050): ${source.entries.length} key(s), '
         'families ${source.families.join(', ')}, $rowCount row(s) of '
-        'tables 9-4')
+        'tables 9-4, $navKeys destination title key(s) for '
+        '${destinations?.length ?? 0} row(s) of table 5-1')
     ..addAll(findings.map((String f) => 'FAIL $f'))
     ..add(findings.isEmpty
-        ? 'copy: PASS (KN-01, KN-02, TN-12 الف/ب subset, MC-21 row coverage, '
-            'generated file fresh)'
+        ? 'copy: PASS (KN-01, KN-02, TN-12 الف/ب subset, ND-03 table 5-1, '
+            'MC-21 row coverage, generated file fresh)'
         : 'copy: ${findings.length} finding(s)');
   return CopyResult(findings, report, source.entries.length);
 }
