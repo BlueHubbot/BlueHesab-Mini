@@ -9,7 +9,8 @@
     ],
     "rules": "KN-01…KN-06, TN-12; identifiers: lowerCamelCase of the key (SE-18, ADVISOR_REPLY-011)",
     "generated": "lib/design/copy/copy_catalog.g.dart",
-    "task": "T-050, T-054, T-058"
+    "task": "T-050, T-054, T-058, T-107",
+    "destinations": "docs/design/ui-spec/05-navigation-home-modules.md table 5-1: nav.<id>.title, nav.<id>.short (KN-01, ND-03)"
   },
   "keys": {
     "hmx.01.budget": "برای دیدن وضعیت امروز، یک بودجه اضافه کنید.",
@@ -84,6 +85,26 @@
     "fmx.08": "منفی {amount}",
     "fmx.09": "{value}، {status}",
     "fmx.10": "{previous}؛ {next}",
-    "fmx.11": "{title}: {value}"
+    "fmx.11": "{title}: {value}",
+    "nav.home.title": "خانه",
+    "nav.home.short": "خانه",
+    "nav.accounting.title": "حسابداری",
+    "nav.accounting.short": "حسابداری",
+    "nav.budget.title": "بودجه و اهداف مالی",
+    "nav.budget.short": "بودجه",
+    "nav.tasks.title": "کارها و تقویم",
+    "nav.tasks.short": "کارها",
+    "nav.health.title": "عادت‌ها و سلامت",
+    "nav.health.short": "سلامت",
+    "nav.car.title": "خودرو",
+    "nav.car.short": "خودرو",
+    "nav.markets.title": "دارایی‌ها و بازارها",
+    "nav.markets.short": "بازارها",
+    "nav.assistant.title": "دستیار هوشمند",
+    "nav.assistant.short": "دستیار",
+    "nav.reports.title": "گزارش‌ها",
+    "nav.reports.short": "گزارش‌ها",
+    "nav.settings.title": "تنظیمات",
+    "nav.settings.short": "تنظیمات"
   }
 }

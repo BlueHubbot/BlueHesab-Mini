@@ -1,4 +1,5 @@
-// Tool tests of the `copy` stage (T-050; KN-01, KN-02, TN-12, MC-21).
+// Tool tests of the `copy` stage (T-050; KN-01, KN-02, TN-12, MC-21) and
+// its destination titles (T-107; KN-01, ND-03, table 5-1).
 
 import 'dart:convert';
 import 'dart:io';
@@ -10,6 +11,7 @@ import '../../tool/ui_check/ui_check.dart';
 
 List<int> _sourceBytes() => File(copySourcePath).readAsBytesSync();
 String _spec() => File(copySpecPath).readAsStringSync();
+String _navSpec() => File(copyNavSpecPath).readAsStringSync();
 
 /// Key file object of the repository, decoded.
 Map<String, Object?> _sourceJson() =>
@@ -17,7 +19,8 @@ Map<String, Object?> _sourceJson() =>
 
 /// Runs the stage on a key file built from [json]; the generated file is a
 /// fresh generation of the same keys unless [generated] is given.
-CopyResult _run(Map<String, Object?> json, {String? spec, String? generated}) {
+CopyResult _run(Map<String, Object?> json,
+    {String? spec, String? navSpec, String? generated}) {
   final List<int> bytes = utf8.encode(jsonEncode(json));
   String fresh = '';
   final CopySource? parsed = parseCopySource(bytes, <String>[]);
@@ -28,6 +31,7 @@ CopyResult _run(Map<String, Object?> json, {String? spec, String? generated}) {
     sourceBytes: bytes,
     specText: spec ?? _spec(),
     generatedBytes: utf8.encode(generated ?? fresh),
+    navSpecText: navSpec ?? _navSpec(),
   );
 }
 
@@ -51,15 +55,126 @@ void _expectRule(CopyResult r, String rule, String needle) {
 }
 
 void main() {
-  test('the repository catalog passes: 73 keys (24 HMX, 49 FMX), '
+  test('the repository catalog passes: 93 keys (24 HMX, 49 FMX, 20 nav), '
       'generated file fresh', () {
     final CopyResult r = runCopyStage(
       sourceBytes: _sourceBytes(),
       specText: _spec(),
       generatedBytes: File(copyGeneratedPath).readAsBytesSync(),
+      navSpecText: _navSpec(),
     );
     expect(r.findings, isEmpty, reason: r.report.join('\n'));
-    expect(r.keyCount, 73);
+    expect(r.keyCount, 93);
+    expect(r.report.first, contains('20 destination title key(s) for 10 '
+        'row(s) of table 5-1'));
+  });
+
+  group('destination titles (T-107; KN-01, ND-03, table 5-1)', () {
+    test('table 5-1 is read from section 5-1 only, ten rows in order', () {
+      final Map<String, DestinationTitles> rows =
+          parseDestinationRows(_navSpec());
+      expect(rows.keys.toList(), <String>[
+        'home', 'accounting', 'budget', 'tasks', 'health', 'car', 'markets',
+        'assistant', 'reports', 'settings',
+      ]);
+      // The SB-02 group table (`finance`, `life`, …) is not read.
+      expect(rows.containsKey('finance'), isFalse);
+      expect(rows['budget']!.short, 'بودجه');
+    });
+
+    test('the catalog has both keys of every 5-1 row with the cell texts, '
+        'in catalog order', () {
+      final Map<String, DestinationTitles> rows =
+          parseDestinationRows(_navSpec());
+      final Map<String, Object?> keys =
+          _sourceJson()['keys']! as Map<String, Object?>;
+      final List<String> navKeys =
+          keys.keys.where((String k) => k.startsWith('nav.')).toList();
+      expect(navKeys, <String>[
+        for (final String id in rows.keys) ...<String>[
+          'nav.$id.title',
+          'nav.$id.short',
+        ],
+      ]);
+      rows.forEach((String id, DestinationTitles t) {
+        expect(keys['nav.$id.title'], t.title, reason: id);
+        expect(keys['nav.$id.short'], t.short, reason: id);
+        expect(shortTitleLength(t.short), lessThanOrEqualTo(9), reason: id);
+      });
+    });
+
+    test('generated accessor (KN-06): nav.budget.title → navBudgetTitle', () {
+      final CopySource s = parseCopySource(_sourceBytes(), <String>[])!;
+      final String g = generateCopyCatalog(s.entries);
+      expect(g, contains('  /// 5-1 · `nav.budget.title`\n'
+          "  static const String navBudgetTitle = 'بودجه و اهداف مالی';"));
+      expect(g, contains('static const String navReportsShort = '));
+      expect(identifierOf('nav.settings.short'), 'navSettingsShort');
+    });
+
+    test('ND-03 length ignores ZWNJ', () {
+      expect(shortTitleLength('گزارش\u200Cها'), 7);
+      expect(shortTitleLength('حسابداری'), 8);
+    });
+
+    test('negative: text differs from the 5-1 cell', () {
+      _expectRule(
+          _run(_withKeys(
+              (Map<String, Object?> k) => k['nav.budget.short'] = 'بودجه‌ها')),
+          'ND-03',
+          'is not the table 5-1 cell «بودجه»');
+    });
+
+    test('negative: unknown destination id', () {
+      _expectRule(
+          _run(_withKeys((Map<String, Object?> k) => k['nav.boat.title'] = 'قایق')),
+          'ND-03',
+          'destination `boat` is not a row of table 5-1');
+    });
+
+    test('negative: suffix other than title/short', () {
+      _expectRule(
+          _run(_withKeys(
+              (Map<String, Object?> k) => k['nav.budget.label'] = 'بودجه')),
+          'KN-01',
+          '`nav.budget.label` is not `nav.<id>.title`');
+    });
+
+    test('negative: a 5-1 row without its key (MC-21)', () {
+      _expectRule(
+          _run(_withKeys((Map<String, Object?> k) => k.remove('nav.car.short'))),
+          'MC-21',
+          'row `car`: key `nav.car.short` is missing');
+    });
+
+    test('negative: short title longer than 9 characters (ND-03)', () {
+      const String long = 'خودروی شخصی';
+      final String spec = _navSpec().replaceFirst(
+          '| `car` | خودرو | خودرو |', '| `car` | خودرو | $long |');
+      expect(spec, isNot(_navSpec()));
+      final CopyResult r = _run(
+          _withKeys((Map<String, Object?> k) => k['nav.car.short'] = long),
+          navSpec: spec);
+      _expectRule(r, 'ND-03', 'short title has 11 characters without ZWNJ');
+      expect(r.findings.length, 1, reason: r.findings.join('\n'));
+    });
+
+    test('negative: parameter in a destination title (KN-02)', () {
+      _expectRule(
+          _run(_withKeys(
+              (Map<String, Object?> k) => k['nav.home.title'] = 'خانه {name}')),
+          'KN-02',
+          'a destination title has no parameter');
+    });
+
+    test('negative: section 5 missing', () {
+      final CopyResult r = runCopyStage(
+        sourceBytes: _sourceBytes(),
+        specText: _spec(),
+        generatedBytes: File(copyGeneratedPath).readAsBytesSync(),
+      );
+      _expectRule(r, 'ND-03', '$copyNavSpecPath not found');
+    });
   });
 
   test('cli: `copy` exits 0 on the repository', () {
@@ -166,6 +281,7 @@ void main() {
         sourceBytes: _sourceBytes(),
         specText: _spec(),
         generatedBytes: null,
+        navSpecText: _navSpec(),
       );
       _expectRule(r, 'MC-21', 'is missing');
     });
