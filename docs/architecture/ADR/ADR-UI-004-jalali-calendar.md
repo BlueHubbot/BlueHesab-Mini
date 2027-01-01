@@ -1,5 +1,5 @@
 # ADR-UI-004: Jalali calendar — in-house integer arithmetic behind the central date-layer port
-- **Status:** PROPOSED (drafted 2026-11-17 in T-036; the product owner accepts or rejects, AUTONOMY_AND_ESCALATION §4; ADRX-04 names the owner as acceptor)
+- **Status:** ACCEPTED (product owner, 2026-12-16, option A in the Lead's chat message; drafted 2026-11-17 in T-036; ADRX-04 names the owner as acceptor)
 - **Date:** 2026-11-17
 - **Owner:** Architect (drafted for Product/Contracts, Agent 1, who owns the spec row)
 - **Approver:** Product owner
