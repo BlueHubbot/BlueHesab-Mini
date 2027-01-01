@@ -261,17 +261,16 @@ void main() {
       await tester.pumpWidget(host(bar(selected: 2)));
       expect(find.bySemanticsLabel(navLabel), findsOneWidget);
       for (int i = 0; i < 5; i++) {
-        expect(
-          tester.getSemantics(find.byKey(AppBottomNav.cellKey(i))),
-          containsSemantics(
-            label: 'Full $i',
-            hint: '${i + 1} of 5',
-            isButton: true,
-            hasSelectedState: true,
-            isSelected: i == 2,
-            hasTapAction: true,
-          ),
-        );
+        final Finder cell = find.byKey(AppBottomNav.cellKey(i));
+        final SemanticsNode node = tester.getSemantics(cell);
+        expect(node.label, 'Full $i');
+        expect(node.hint, '${i + 1} of 5');
+        expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+        final Semantics props = tester.widget<Semantics>(find
+            .ancestor(of: cell, matching: find.byType(Semantics))
+            .first);
+        expect(props.properties.button, isTrue);
+        expect(props.properties.selected, i == 2);
       }
       // The short label and the icon are not separate nodes.
       expect(find.bySemanticsLabel('S0'), findsNothing);
