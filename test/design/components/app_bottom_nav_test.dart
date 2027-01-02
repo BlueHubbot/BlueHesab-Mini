@@ -1,8 +1,11 @@
 // T-110: AppBottomNav (BN-01, BN-03, BN-04, BN-05, BN-06; ND-03; ESC-022
 // interim surface and height). Texts are Latin so widths do not depend on
 // how the test font draws Persian (MC-17 applies to lib/ only).
+// T-112: overflow at text scale 1.0 and 2.0 with the real catalog texts
+// (TY-05, BN-03, NVX-01…NVX-03, `nav-more`; ADVISOR_REPLY-022 Action 3).
 
 import 'package:bluehesab_mini/design/components/app_bottom_nav.dart';
+import 'package:bluehesab_mini/design/copy/copy_catalog.g.dart';
 import 'package:bluehesab_mini/design/icons/app_icon.dart';
 import 'package:bluehesab_mini/design/theme/app_colors.dart';
 import 'package:bluehesab_mini/design/tokens/design_tokens.g.dart';
@@ -276,6 +279,80 @@ void main() {
       expect(find.bySemanticsLabel('S0'), findsNothing);
       handle.dispose();
     });
+  });
+
+  group('TY-05 overflow with catalog texts (T-112)', () {
+    // The longest always-present short titles plus the «بیشتر» slot
+    // (NVX-01, `nav-more`). Only the vertical rule is asserted: horizontal
+    // fit at 2.0 is open in ESC-023 (the label is drawn whole, never clipped
+    // or ellipsized, ND-03).
+    List<AppBottomNavItem> catalogItems() {
+      final List<(String, String, AppIconId)> slots =
+          <(String, String, AppIconId)>[
+        (CopyFa.navHomeShort, CopyFa.navHomeTitle, AppIconId.navHome),
+        (
+          CopyFa.navAccountingShort,
+          CopyFa.navAccountingTitle,
+          AppIconId.navAccounting
+        ),
+        (CopyFa.navReportsShort, CopyFa.navReportsTitle, AppIconId.navReports),
+        (
+          CopyFa.navSettingsShort,
+          CopyFa.navSettingsTitle,
+          AppIconId.navSettings
+        ),
+        (CopyFa.nvx01, CopyFa.nvx01, AppIconId.navMore),
+      ];
+      return <AppBottomNavItem>[
+        for (int i = 0; i < slots.length; i++)
+          AppBottomNavItem(
+            icon: slots[i].$3,
+            label: slots[i].$1,
+            semanticLabel: slots[i].$2,
+            positionLabel: CopyFa.nvx03(n: '${i + 1}', m: '${slots.length}'),
+            accent: BottomNavAccent.primary,
+          ),
+      ];
+    }
+
+    for (final double width in <double>[360, 320]) {
+      for (final double scale in <double>[1.0, 2.0]) {
+        testWidgets('width $width, scale $scale: no overflow, labels inside',
+            (WidgetTester tester) async {
+          final List<AppBottomNavItem> items = catalogItems();
+          await tester.pumpWidget(host(
+            AppBottomNav(
+              items: items,
+              selectedIndex: 4,
+              semanticLabel: CopyFa.nvx02,
+              onSelect: (_) {},
+            ),
+            width: width,
+            scale: scale,
+            insetBottom: 20,
+          ));
+          expect(tester.takeException(), isNull);
+          final Rect barRect =
+              tester.getRect(find.byKey(AppBottomNav.barKey));
+          if (scale == 1.0) {
+            expect(barRect.height, DesignTokens.bottomNavHeight + 20);
+          } else {
+            expect(barRect.height,
+                greaterThanOrEqualTo(DesignTokens.bottomNavHeight + 20));
+          }
+          for (final AppBottomNavItem it in items) {
+            final Finder label = find.text(it.label);
+            expect(label, findsOneWidget, reason: it.label);
+            final Rect r = tester.getRect(label);
+            expect(r.top, greaterThanOrEqualTo(barRect.top - 0.01));
+            expect(r.bottom, lessThanOrEqualTo(barRect.bottom - 20 + 0.01));
+            expect(
+                tester.renderObject<RenderParagraph>(label).didExceedMaxLines,
+                isFalse);
+          }
+        });
+      }
+    }
   });
 
   group('BN-01 assertions', () {

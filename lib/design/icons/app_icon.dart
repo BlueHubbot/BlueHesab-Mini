@@ -4,8 +4,9 @@
 //   names only, no glyph. `AppIcon` draws an empty square at the token size,
 //   so a layout that places icons already has its final geometry.
 // - The names are the ADRX-05 coverage list: the fifteen 2-7 names,
-//   `nav-<id>` for the ten catalog destinations (ND-01) and the badge tone
-//   icons of table 7-16-4-A (`check`, `warning`, `error`, `info`).
+//   `nav-<id>` for the ten catalog destinations (ND-01), `nav-more` for the
+//   bar's «بیشتر» slot (BN-04, SE-25; T-112) and the badge tone icons of
+//   table 7-16-4-A (`check`, `warning`, `error`, `info`).
 //   The English spelling of the 2-7 names is a D1 choice (T-109 packet).
 // - Only directional icons mirror in RTL (2-7, RT-03).
 // - Every icon has a semantic label or is marked decorative (2-7).
@@ -51,7 +52,11 @@ enum AppIconId {
   navMarkets('nav-markets'),
   navAssistant('nav-assistant'),
   navReports('nav-reports'),
-  navSettings('nav-settings');
+  navSettings('nav-settings'),
+
+  // The bottom bar's «بیشتر» slot (BN-04, ADRX-05, SE-25): not a
+  // destination, never mirrored.
+  navMore('nav-more');
 
   const AppIconId(this.logicalName, {this.mirrorsInRtl = false});
 
