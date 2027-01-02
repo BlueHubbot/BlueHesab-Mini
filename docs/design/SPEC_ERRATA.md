@@ -1,6 +1,6 @@
 # Spec Errata — known gaps in the UI constitution (v1)
 
-**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18, SE-19, SE-20, SE-21, SE-22, SE-23, SE-24 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
+**Status:** 2026-10-26 · **Register owner:** Product/Contracts hat (Agent 1) · **Found by:** the Max consistency audit (`docs/ops/CONSISTENCY_AUDIT.md`) · **Rule IDs:** SE-01…SE-12, SE-14, SE-15, SE-16, SE-17, SE-18, SE-19, SE-20, SE-21, SE-22, SE-23, SE-24, SE-25 (the number between SE-12 and SE-14 is taken by PR #21) (project-owned namespace, not part of the spec).
 
 ## خلاصه‌ی فارسی
 - در بازبینی نهایی، **۱۲ مورد** در متن قانون اساسی UI پیدا شد: **۱۰ مورد نیازمند اصلاح یا ثبت** (SE-01…06، 08، 09، 11، 12) و **۲ مورد اطلاعاتی** (SE-07، SE-10). هیچ‌کدام مانع شروع spike نیست؛ سه مورد با اهمیت متوسط (SE-04، SE-08، SE-09) و یک مورد کم‌اهمیت که از اولین اجرای برنامه دیده می‌شود (SE-12) پیش از کار QuickAdd/خانه/fixtureها باید بسته شوند.
@@ -40,6 +40,7 @@
 | SE-22 | gap | low | 07-5 · SC-04 ↔ 07-4 · CA-02; 07-1 · CM-07; 05 · HI-09; 04 · TY-05; table 10-3-a | before the static Home page is offered at GTX-01 | CLOSED (spec amended in T-062; ESC-015 → ADVISOR_REPLY-015) |
 | SE-23 | gap | low | 03 · MN-03 ↔ MN-02, MN-05; §3-7; 10 · W-03, W-06; DD-01 | before non-IRR amounts are shown outside the Style Guide | CLOSED (spec amended in T-066; ESC-016 → ADVISOR_REPLY-016) |
 | SE-24 | gap | low | 06 · SD-01, SD-04, CP-01 ↔ DATA_MODEL DD-08; 07-16-03 · PK-01, PK-03 | before the F05 category page and the QuickAdd category picker | OPEN (interim rule below; ESC-019 → ADVISOR_REPLY-019; code in T-093) |
+| SE-25 | gap | low | 05 · BN-01, BN-03, BN-04, BN-06, SB-04 ↔ 09 · KN-01, KN-03, MC-17; 12 · ADRX-05; 02 · table 2-4, TK-10, TK-11; 03 · TY-05 | before the bottom bar is wired into the app shell | CLOSED (spec amended in T-111; ESC-022 → ADVISOR_REPLY-022) |
 
 Line numbers are those of the files at the date above; search the quoted text if a file has moved.
 
@@ -182,6 +183,11 @@ Line numbers are those of the files at the date above; search the quoted text if
 - **Evidence:** SD-01 (`06-quickadd-and-three-tier.md`) says archived or deleted *accounts* are never counted or suggested, but says nothing of categories; DD-08 lets categories be archived and transactions keep `category_id`. So SD-04 could rank an archived category as the default for up to 30 days. Found by T-091, raised as ESC-019, decided by ADVISOR_REPLY-019 (D2, Decision B).
 - **Proposed text:** in SD-01 read «حساب‌ها و دسته‌های حذف‌شده یا بایگانی‌شده هرگز … پیشنهاد نمی‌شوند»; in SD-04 add that archived categories are skipped in the ranking.
 - **Interim rule:** (1) an archived category is never suggested: `GetQuickAddDefaults` ranks only active categories of the kind (SD-04), so the next active one moves up; with none left the default is `null` («بدون دسته»); the picker's "all categories" list holds active categories only (PK-01: the use-case removes invalid options). (2) `SaveQuickAdd` does not check category status: a draft holding a category archived in the meantime is saved as typed (DD-08); no new `QuickAddFailure` and no new copy row. Code: T-093.
+
+### SE-25 · Bottom bar: texts without catalog rows, the «بیشتر» slot's icon and accent, bar surface, height at text scale 2.0
+- **Evidence:** BN-01 («بیشتر»), BN-06 («ناوبری اصلی», position «۳ از ۵») and SB-04 («ناوبری اصلی») used texts that had no 9-4 row, so KN-01/MC-17 left no lawful key. ADRX-05 named `nav-<id>` for the ten destinations only, and BN-04 coloured the pill with "the destination's `*-subtle`", but «بیشتر» is not a destination (ND-02, ND-05). BN-03/BN-04 gave no bar surface (table 2-4 has no navigation row), and `bottom-nav-height` 64 clipped the label at text scale 2.0 (pill 32 + `caption` line 40; TY-05). Found by T-110, raised as ESC-022, decided by ADVISOR_REPLY-022 (D2, Decision A with the A3 clarification).
+- **Amended (T-111):** section 9 gets table 9-4-چ (NVX): NVX-01 «بیشتر», NVX-02 «ناوبری اصلی», NVX-03 «{n} از {m}»; BN-01, BN-06 and SB-04 cite them. BN-03: height at least `bottom-nav-height` + bottom safe area, growing with the label line (72 + safe area at 2.0), label never clipped; surface `surface`, 1px `border` on the top edge only, `elev-0`, radius 0. BN-04: «بیشتر» uses `primary-subtle` / `primary` and the icon name `nav-more` (not mirrored); ADRX-05 lists `nav-more`. Code: T-110 already draws the surface and height; catalog keys, `nav-more` in the registry and the copy/overflow tests follow in the next packet.
+- **Interim rule:** none (closed by the same PR that amended the spec).
 
 ## Closing checklist (per erratum)
 1. Request recorded (AGX-01) and answered (AG-16); 2. the spec text amended in a PR that names the erratum ID; 3. `docs_check --strict` and the self-test pass; 4. tokens untouched or their checksum regenerated through an ADR (AX-02); 5. this table row set to `CLOSED` with the PR link; 6. interim rule deleted.
