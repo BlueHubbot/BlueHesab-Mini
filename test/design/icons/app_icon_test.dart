@@ -1,4 +1,5 @@
 // T-109: icon registry and AppIcon (2-7, RT-03, AD-06, ADRX-05, RKX-07;
+// T-112: `nav-more`, BN-04, SE-25;
 // ADR-UI-005 interim: logical names only, no glyph).
 
 import 'package:bluehesab_mini/app/navigation/destination_catalog.dart';
@@ -68,6 +69,7 @@ void main() {
         ...toneNames,
         for (final DestinationId id in DestinationId.values)
           destinationOf(id).iconId,
+        'nav-more',
       };
       expect(
         AppIconId.values.map((AppIconId i) => i.logicalName).toSet(),
@@ -81,8 +83,14 @@ void main() {
       expect(names.toSet().length, names.length);
     });
 
+    test('nav-more is the «بیشتر» slot and is not mirrored (BN-04, SE-25)',
+        () {
+      expect(AppIconId.byName('nav-more'), AppIconId.navMore);
+      expect(AppIconId.navMore.mirrorsInRtl, isFalse);
+    });
+
     test('unknown name gives null', () {
-      expect(AppIconId.byName('nav-more'), isNull);
+      expect(AppIconId.byName('nav-unknown'), isNull);
       expect(AppIconId.byName(''), isNull);
     });
 

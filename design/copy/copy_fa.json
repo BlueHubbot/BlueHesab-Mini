@@ -5,11 +5,12 @@
     "spec": "docs/design/ui-spec/09-tone-and-copy.md",
     "families": [
       "HMX",
-      "FMX"
+      "FMX",
+      "NVX"
     ],
     "rules": "KN-01…KN-06, TN-12; identifiers: lowerCamelCase of the key (SE-18, ADVISOR_REPLY-011)",
     "generated": "lib/design/copy/copy_catalog.g.dart",
-    "task": "T-050, T-054, T-058, T-107",
+    "task": "T-050, T-054, T-058, T-107, T-112",
     "destinations": "docs/design/ui-spec/05-navigation-home-modules.md table 5-1: nav.<id>.title, nav.<id>.short (KN-01, ND-03)"
   },
   "keys": {
@@ -86,6 +87,9 @@
     "fmx.09": "{value}، {status}",
     "fmx.10": "{previous}؛ {next}",
     "fmx.11": "{title}: {value}",
+    "nvx.01": "بیشتر",
+    "nvx.02": "ناوبری اصلی",
+    "nvx.03": "{n} از {m}",
     "nav.home.title": "خانه",
     "nav.home.short": "خانه",
     "nav.accounting.title": "حسابداری",

@@ -232,6 +232,15 @@ abstract final class CopyFa {
   /// FMX-11 · `fmx.11`
   static String fmx11({required String title, required String value}) => '${title}: ${value}';
 
+  /// NVX-01 · `nvx.01`
+  static const String nvx01 = 'بیشتر';
+
+  /// NVX-02 · `nvx.02`
+  static const String nvx02 = 'ناوبری اصلی';
+
+  /// NVX-03 · `nvx.03`
+  static String nvx03({required String n, required String m}) => '${n} از ${m}';
+
   /// 5-1 · `nav.home.title`
   static const String navHomeTitle = 'خانه';
 

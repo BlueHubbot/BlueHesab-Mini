@@ -1,5 +1,5 @@
 // Tool tests of the `copy` stage (T-050; KN-01, KN-02, TN-12, MC-21) and
-// its destination titles (T-107; KN-01, ND-03, table 5-1).
+// its destination titles (T-107; KN-01, ND-03, table 5-1); NVX keys (T-112).
 
 import 'dart:convert';
 import 'dart:io';
@@ -55,7 +55,8 @@ void _expectRule(CopyResult r, String rule, String needle) {
 }
 
 void main() {
-  test('the repository catalog passes: 93 keys (24 HMX, 49 FMX, 20 nav), '
+  test('the repository catalog passes: 96 keys (24 HMX, 49 FMX, 3 NVX, '
+      '20 nav), '
       'generated file fresh', () {
     final CopyResult r = runCopyStage(
       sourceBytes: _sourceBytes(),
@@ -64,7 +65,8 @@ void main() {
       navSpecText: _navSpec(),
     );
     expect(r.findings, isEmpty, reason: r.report.join('\n'));
-    expect(r.keyCount, 93);
+    expect(r.keyCount, 96);
+    expect(r.report.first, contains('families HMX, FMX, NVX'));
     expect(r.report.first, contains('20 destination title key(s) for 10 '
         'row(s) of table 5-1'));
   });
